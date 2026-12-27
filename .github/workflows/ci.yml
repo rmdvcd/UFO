@@ -1,0 +1,65 @@
+name: CI
+
+# Builds and tests UFO on the platforms it supports (Windows + Linux).
+# The crate depends on crates.io packages (egui / eframe / wgpu, ...), so this
+# must run where crates.io is reachable. It cannot run inside the offline
+# analysis sandbox used to author these tests.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Build & Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config \
+            libx11-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxi-dev libvulkan-dev
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      # Informational only — does not block the build.
+      - name: Check formatting
+        continue-on-error: true
+        run: cargo fmt --all -- --check
+
+      # Informational only — does not block the build.
+      - name: Clippy
+        continue-on-error: true
+        run: cargo clippy --all-targets
+
+      - name: Build
+        run: cargo build --verbose
+
+      - name: Test
+        run: cargo test --verbose

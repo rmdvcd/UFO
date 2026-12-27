@@ -39,3 +39,45 @@ impl AppState {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_state_is_empty() {
+        let s = AppState::default();
+        assert!(s.snippets.is_empty());
+    }
+
+    #[test]
+    fn snippet_serde_roundtrip() {
+        let snip = Snippet {
+            id: "s1".to_string(),
+            title: "hello".to_string(),
+            body: "echo hi".to_string(),
+            tags: "shell".to_string(),
+        };
+        let json = serde_json::to_string(&snip).expect("serialize snippet");
+        let back: Snippet = serde_json::from_str(&json).expect("deserialize snippet");
+        assert_eq!(snip.id, back.id);
+        assert_eq!(snip.title, back.title);
+        assert_eq!(snip.body, back.body);
+        assert_eq!(snip.tags, back.tags);
+    }
+
+    #[test]
+    fn appstate_serde_roundtrip() {
+        let mut s = AppState::default();
+        s.snippets.push(Snippet {
+            id: "s1".to_string(),
+            title: "t".to_string(),
+            body: "b".to_string(),
+            tags: String::new(),
+        });
+        let json = serde_json::to_string(&s).expect("serialize state");
+        let back: AppState = serde_json::from_str(&json).expect("deserialize state");
+        assert_eq!(s.snippets.len(), back.snippets.len());
+        assert_eq!(s.snippets[0].title, back.snippets[0].title);
+    }
+}
