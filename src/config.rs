@@ -49,3 +49,41 @@ impl Config {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn default_config_values() {
+        let c = Config::default();
+        assert_eq!(c.width, 520.0);
+        assert_eq!(c.collapsed_h, 42.0);
+        assert_eq!(c.expanded_h, 470.0);
+        assert!(!c.click_through);
+        assert_eq!(c.accent, [0.4, 0.7, 1.0, 1.0]);
+        assert_eq!(c.start_module, "clock");
+    }
+
+    #[test]
+    fn config_serde_roundtrip() {
+        let c = Config::default();
+        let json = serde_json::to_string(&c).expect("serialize config");
+        let back: Config = serde_json::from_str(&json).expect("deserialize config");
+        assert_eq!(c.width, back.width);
+        assert_eq!(c.collapsed_h, back.collapsed_h);
+        assert_eq!(c.expanded_h, back.expanded_h);
+        assert_eq!(c.click_through, back.click_through);
+        assert_eq!(c.accent, back.accent);
+        assert_eq!(c.start_module, back.start_module);
+    }
+
+    #[test]
+    fn config_clone_is_equal() {
+        let c = Config::default();
+        let c2 = c.clone();
+        assert_eq!(c.width, c2.width);
+        assert_eq!(c.accent, c2.accent);
+        assert_eq!(c.start_module, c2.start_module);
+    }
+}
