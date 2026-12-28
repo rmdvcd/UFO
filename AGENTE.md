@@ -37,7 +37,7 @@
 ## 1. Prerrequisitos del PC real
 
 - Sistema operativo: **Linux (X11 o Wayland)** o **Windows 10/11**.
-- Acceso a internet (crates.io y rustup.funciona).
+- Acceso a internet (crates.io y rustup funciona).
 - `git` instalado.
 - Espacio libre ~2 GB (crates compilan mucho: wgpu/egui).
 - En **Linux** se necesitan librerías del sistema (ver §3.3).
@@ -57,7 +57,7 @@
 7. §3.7 Análisis estático (`cargo fmt --check`, `cargo clippy`)
 8. §3.8 Ejecutar la GUI y capturar pantallas (§4 + carpeta `screenshots/`)
 9. §5 Documentar resultados en este mismo archivo
-10. §6 (opcional) Subir cambios / abrir PR
+10. §7 (opcional) Subir cambios / abrir PR
 
 ---
 
@@ -66,8 +66,8 @@
 ### 3.1 Ubicar el repo
 ```bash
 cd <donde-quieras>
-git clone <url-del-repo> ufo && cd ufo
-git checkout arena/fba81200-ufo   # rama de trabajo
+git clone https://github.com/rmdvcd/UFO.git ufo && cd ufo
+git checkout arena/2b9a91eb-ufo   # rama de trabajo
 ```
 
 ### 3.2 Instalar Rust (rustup)
@@ -84,6 +84,9 @@ rustc --version
 cargo --version
 rustup component add rustfmt clippy
 ```
+> **Versión mínima:** el proyecto requiere **Rust ≥ 1.85.1** (ver README y `Cargo.lock`).
+> Si `cargo` falla con errores de `resolver`/MSRV, usa:
+> `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo update`.
 
 ### 3.3 Dependencias de sistema (solo Linux)
 ```bash
@@ -134,6 +137,9 @@ cargo run --release
 La app aparece como una "notch" arriba-centro. Pasa el ratón para expandir,
 usa `‹ ›`, las flechas del teclado o la rueda para cambiar de módulo, y `Esc`
 para cerrar. Captura las pantallas indicadas en §4.
+
+> **Linux sin pantalla (headless / SSH):** la GUI necesita una sesión gráfica.
+> Usa `xvfb-run -a cargo run --release` (paquete `xvfb`) o ejecuta desde un escritorio X11/Wayland.
 
 ---
 
@@ -223,7 +229,7 @@ mínima, anótala en §5 y asegúrate de que `cargo test` siga pasando.
 | _expanded_logview.png_ | **No generado**: no se pudo ejecutar la GUI. |
 | _expanded_snippets.png_ | **No generado**: no se pudo ejecutar la GUI. |
 | _expanded_settings.png_ | **No generado**: no se pudo ejecutar la GUI. |
-| _clippy_or_build.png_ | **No generado**: `cargo build`/`cargo test` no llegaron a mostrar salida verde porque fallaron en la red antes de compilar. |
+| _build_test.png_ | **No generado**: `cargo build`/`cargo test` no llegaron a mostrar salida verde porque fallaron en la red antes de compilar. |
 
 ### 5.5 Conclusión
 En este PC (Windows 11, Rust 1.100.1) el proyecto **no compila ni pasa tests** porque el índice de crates.io no está disponible en esta máquina: `cargo build --release` y `cargo test --verbose` fallan con errores de red al intentar descargar dependencias (`wasm-bindgen-macro-support`, luego `wayland-backend`). El `Cargo.lock` ya bloquea las versiones compatibles con Rust 1.85.1 declaradas en el README, pero las crates no estaban descargadas localmente y el host actual no las puede obtener. `cargo fmt --all` sí funciona (toolchain local) y dejó el código formateado. Quedan pendientes, para un host con crates.io accesible: (1) compilar, (2) ejecutar los 6 tests existentes, (3) correr `cargo clippy`, (4) ejecutar la GUI y generar las 8 capturas en `screenshots/`, (5) revisar las APIs de egui 0.29 señaladas en §4.3 (snippets.rs:74 y app.rs:126). 
@@ -243,6 +249,11 @@ Coloca aquí los PNG generados al ejecutar la app. Nombres sugeridos
 Formato: PNG. Resolución libre. Si la app corre en Windows, igual sirven.
 La carpeta ya incluye `screenshots/README.md` con estas instrucciones.
 
+Herramientas sugeridas para capturar:
+- **Linux X11:** `scrot -s` o `gnome-screenshot -a`.
+- **Linux Wayland:** `grim -g "$(slurp)"`.
+- **Windows:** `Win + Shift + S` (Recortes) o `Win + Alt + PrtSc` para la ventana activa.
+
 ---
 
 ## 7. Notas finales para la IA
@@ -253,6 +264,6 @@ La carpeta ya incluye `screenshots/README.md` con estas instrucciones.
   descríbelo en §5.5 y añade su propio test si es posible.
 - Cuando termines, haz commit de `AGENTE.md`, los cambios de código y la
   carpeta `screenshots/`, y (opcional) abre un PR desde
-  `arena/fba81200-ufo` hacia `main`.
+  `arena/2b9a91eb-ufo` hacia `main`.
 - Puedes verificar el build también vía el CI ya presente
   (`.github/workflows/ci.yml`) haciendo push de la rama a GitHub.
