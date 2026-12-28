@@ -92,10 +92,7 @@ impl App {
         let eased = t * t * (3.0 - 2.0 * t);
         let width = self.config.width.clamp(320.0, 900.0);
         let collapsed_h = self.config.collapsed_h.clamp(36.0, 80.0);
-        let expanded_h = self
-            .config
-            .expanded_h
-            .clamp(collapsed_h + 80.0, 800.0);
+        let expanded_h = self.config.expanded_h.clamp(collapsed_h + 80.0, 800.0);
         let height = collapsed_h + (expanded_h - collapsed_h) * eased;
         let desired_size = egui::vec2(width, height);
 
@@ -123,9 +120,7 @@ impl App {
 
         if self.applied_click_through != Some(self.config.click_through) {
             // See README: a single-window click-through overlay cannot also detect hover.
-            ctx.send_viewport_cmd(ViewportCommand::MousePassthrough(
-                self.config.click_through,
-            ));
+            ctx.send_viewport_cmd(ViewportCommand::MousePassthrough(self.config.click_through));
             self.applied_click_through = Some(self.config.click_through);
         }
     }
@@ -298,8 +293,8 @@ impl eframe::App for App {
             }
         }
 
-        let should_open = !self.dismissed
-            && (self.pinned || pointer_inside || self.hover_grace > 0.0);
+        let should_open =
+            !self.dismissed && (self.pinned || pointer_inside || self.hover_grace > 0.0);
         self.update_window(ctx, should_open, dt);
 
         {

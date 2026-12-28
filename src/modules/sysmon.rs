@@ -61,9 +61,7 @@ impl Module for SysMon {
         ui.collapsing("Cores", |ui| {
             for cpu in self.sys.cpus() {
                 ui.horizontal(|ui| {
-                    ui.add(
-                        ProgressBar::new(cpu.cpu_usage() / 100.0).desired_width(140.0),
-                    );
+                    ui.add(ProgressBar::new(cpu.cpu_usage() / 100.0).desired_width(140.0));
                     ui.label(format!("{:.0}%", cpu.cpu_usage()));
                 });
             }
@@ -78,7 +76,7 @@ impl Module for SysMon {
             } else {
                 0.0
             })
-                .text(format!("{:.1} / {:.1} GB", used / 1e9, total / 1e9)),
+            .text(format!("{:.1} / {:.1} GB", used / 1e9, total / 1e9)),
         );
 
         ui.collapsing("Disks", |ui| {

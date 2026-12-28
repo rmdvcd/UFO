@@ -1,6 +1,6 @@
+use crate::module::{Module, ModuleCtx};
 use chrono::Local;
 use eframe::egui::{RichText, Ui};
-use crate::module::{Module, ModuleCtx};
 
 pub struct Clock;
 
@@ -27,7 +27,11 @@ impl Module for Clock {
     fn render_expanded(&mut self, ui: &mut Ui, _ctx: &mut ModuleCtx) {
         let now = Local::now();
         ui.heading(now.format("%A, %B %d").to_string());
-        ui.label(RichText::new(now.format("%H:%M:%S").to_string()).size(28.0).strong());
+        ui.label(
+            RichText::new(now.format("%H:%M:%S").to_string())
+                .size(28.0)
+                .strong(),
+        );
         ui.label(now.format("%Y-%m-%d %H:%M:%S %z").to_string());
     }
 }

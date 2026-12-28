@@ -1,5 +1,5 @@
-use eframe::egui::{RichText, ScrollArea, TextEdit, Ui};
 use crate::module::{Module, ModuleCtx};
+use eframe::egui::{RichText, ScrollArea, TextEdit, Ui};
 
 pub struct LogView {
     path: String,
@@ -70,12 +70,10 @@ impl Module for LogView {
             }
         });
         ui.separator();
-        ScrollArea::vertical()
-            .stick_to_bottom(true)
-            .show(ui, |ui| {
-                for l in &self.lines {
-                    ui.monospace(RichText::new(l).small());
-                }
-            });
+        ScrollArea::vertical().stick_to_bottom(true).show(ui, |ui| {
+            for l in &self.lines {
+                ui.monospace(RichText::new(l).small());
+            }
+        });
     }
 }

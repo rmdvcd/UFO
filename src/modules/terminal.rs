@@ -1,8 +1,8 @@
+use crate::module::{Module, ModuleCtx};
+use eframe::egui::{RichText, ScrollArea, TextEdit, Ui};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{channel, Receiver};
 use std::thread;
-use eframe::egui::{RichText, ScrollArea, TextEdit, Ui};
-use crate::module::{Module, ModuleCtx};
 
 pub struct Terminal {
     cmd: String,
@@ -104,11 +104,13 @@ impl Module for Terminal {
             }
         });
         ui.separator();
-        ScrollArea::vertical()
-            .stick_to_bottom(true)
-            .show(ui, |ui| {
-                ui.monospace(RichText::new(&self.output).small());
-            });
-        ui.label(RichText::new("Interactive PTY (portable-pty) planned.").weak().small());
+        ScrollArea::vertical().stick_to_bottom(true).show(ui, |ui| {
+            ui.monospace(RichText::new(&self.output).small());
+        });
+        ui.label(
+            RichText::new("Interactive PTY (portable-pty) planned.")
+                .weak()
+                .small(),
+        );
     }
 }

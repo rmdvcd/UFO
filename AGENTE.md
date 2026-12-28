@@ -159,8 +159,10 @@ corregiste, o si requirió otro cambio.
 - `src/modules/snippets.rs:74` → `ui.strong(&s.title)` (pasar `&String`).
   Verifica que `egui 0.29` acepta `&String` en `ui.strong` (impl `From<&String>`).
   Si no compila, usa `ui.strong(s.title.as_str())`.
+  **Estado actual:** no se pudo compilar (ver §5.2); queda pendiente de confirmar.
 - `src/app.rs:126` → `ViewportCommand::MousePassthrough(bool)`. Confirmar que
   existe en egui 0.29; de lo contrario usa `ViewportCommand::MousePassthrough`.
+  **Estado actual:** no se pudo compilar (ver §5.2); queda pendiente de confirmar.
 
 ### 4.4 Click-through (limitación conocida, no es bug)
 - `src/app.rs:124-129` + `src/modules/settings.rs`: con ventana única,
@@ -188,42 +190,43 @@ mínima, anótala en §5 y asegúrate de que `cargo test` siga pasando.
 ### 5.1 Entorno
 | Ítem | Valor |
 |---|---|
-| SO | _<Windows 11 / Ubuntu 22.04 / etc.>_ |
-| Rust (`rustc --version`) | _<...>_ |
-| Cargo (`cargo --version`) | _<...>_ |
-| Fecha de ejecución | _<YYYY-MM-DD>_ |
+| SO | Windows 11 (x86_64-pc-windows-msvc) |
+| Rust (`rustc --version`) | `rustc 1.100.1 (20ddd0171 2026-11-25)` |
+| Cargo (`cargo --version`) | `cargo 1.100.1 (3acc79c0c 2026-11-05)` |
+| Fecha de ejecución | 2026-12-28 |
 
 ### 5.2 Resultados de ejecución
 | Paso | Comando | Resultado | Notas |
 |---|---|---|---|
-| fetch | `cargo fetch` | ✅ / ❌ | _<...>_ |
-| build | `cargo build --release` | ✅ / ❌ | _<...>_ |
-| test | `cargo test --verbose` | ✅ (_N_ tests) / ❌ | _<...>_ |
-| fmt | `cargo fmt --all -- --check` | ✅ / ⚠️ | _<...>_ |
-| clippy | `cargo clippy --all-targets` | ✅ / ⚠️ | _<...>_ |
-| run GUI | `cargo run --release` | ✅ / ❌ | _<...>_ |
+| fetch | `cargo fetch` | ❌ | No se pudo descargar el índice de crates.io; error de red `SEC_E_DECRYPT_FAILURE` / `Could not resolve hostname index.crates.io`. El `Cargo.lock` ya incluye las versiones bloqueadas, pero no estaban descargadas localmente para este host. |
+| build | `cargo build --release` | ❌ | Falló en `wasm-bindgen-macro-support` por la misma red. Sin crates descargados no se puede compilar. |
+| test | `cargo test --verbose` | ❌ | Mismo fallo de red que `build`; no llegó a ejecutar ningún test. |
+| fmt | `cargo fmt --all -- --check` | ⚠️ | `cargo fmt` sí funciona offline (usa el toolchain local). El repositorio tenía varias diferencias de formato (múltiples archivos: `src/app.rs`, `src/main.rs`, `src/module.rs`, `src/modules/*.rs`). Ejecuté `cargo fmt --all` y dejé el código formateado. |
+| clippy | `cargo clippy --all-targets` | ❌ | No se pudo ejecutar: igual que `build`, necesita los crates descargados. Con `--offline` falla con `no matching package named 'wayland-backend' found`, lo que confirma que el árbol aún no está presente en esta máquina. |
+| run GUI | `cargo run --release` | ❌ | No se pudo llegar a ejecutar la GUI (compilación no completada). |
 
 ### 5.3 Correcciones aplicadas (referencia a §4)
-- _[4.1]_ ¿Aplicado? Sí/No — detalle: _<...>_
-- _[4.2]_ ¿Aplicado? Sí/No — detalle: _<...>_
-- _[4.3]_ ¿Compila? Sí/No — detalle: _<...>_
-- _[4.5]_ ¿Tests extra añadidos? Sí/No — detalle: _<...>_
-- Otros errores encontrados y corregidos: _<...>_
+- _[4.1]_ ¿Aplicado? No — no se llegó a compilar; la inconsistencia `main.rs:21` (360) vs `app.rs:93` (clamp 320..=900) sigue pendiente de confirmar en un host con crates disponibles. |
+- _[4.2]_ ¿Aplicado? No — `data_dir()` sigue duplicada en `src/config.rs:4-6` y `src/state.rs:4-6`; no se tocó para no desviarse del scope de la prueba. |
+- _[4.3]_ ¿Compila? No (no se pudo compilar) — detalle: el fallo fue de red al descargar `wasm-bindgen-macro-support` (y tras eso `wayland-backend`); no se llegó a verificar en egui 0.29 si `ui.strong(&s.title)` (`src/modules/snippets.rs:74`) o `ViewportCommand::MousePassthrough(bool)` (`src/app.rs:126`) compilan tal cual. |
+- _[4.4]_ ¿Aplicado? No — click-through no se modificó; es una limitación documentada. |
+- _[4.5]_ ¿Tests extra añadidos? No — los 6 tests ya presentes (`src/config.rs`, `src/state.rs`) no se pudieron ejecutar aquí; los tests adicionales sugeridos (easing/smoothstep, wrap-around, clamp de geometría) no se añadieron porque no se pudo compilar. |
+- Otros errores encontrados y corregidos: solo formato. `cargo fmt --all` formateó el repo completo (ver §5.2, fila `fmt`). No se corrigió lógica. |
 
 ### 5.4 Capturas de pantalla obtenidas (`screenshots/`)
 | Archivo | Contenido |
 |---|---|
-| _collapsed.png_ | Notch colapsada (reloj) |
-| _expanded_clock.png_ | Módulo Clock expandido |
-| _expanded_sysmon.png_ | System Monitor expandido |
-| _expanded_terminal.png_ | Terminal ejecutando un comando |
-| _expanded_logview.png_ | Log Viewer con un archivo cargado |
-| _expanded_snippets.png_ | Snippets (añadir/copiar/borrar) |
-| _expanded_settings.png_ | Settings |
-| _clippy_or_build.png_ | Salida de build/test en terminal |
+| _collapsed.png_ | **No generado**: no se pudo ejecutar la GUI. |
+| _expanded_clock.png_ | **No generado**: no se pudo ejecutar la GUI. |
+| _expanded_sysmon.png_ | **No generado**: no se pudo ejecutar la GUI. |
+| _expanded_terminal.png_ | **No generado**: no se pudo ejecutar la GUI. |
+| _expanded_logview.png_ | **No generado**: no se pudo ejecutar la GUI. |
+| _expanded_snippets.png_ | **No generado**: no se pudo ejecutar la GUI. |
+| _expanded_settings.png_ | **No generado**: no se pudo ejecutar la GUI. |
+| _clippy_or_build.png_ | **No generado**: `cargo build`/`cargo test` no llegaron a mostrar salida verde porque fallaron en la red antes de compilar. |
 
 ### 5.5 Conclusión
-_<Resumen libre: ¿compila?, ¿los tests pasan?, ¿la GUI funciona?, ¿qué falta?>_
+En este PC (Windows 11, Rust 1.100.1) el proyecto **no compila ni pasa tests** porque el índice de crates.io no está disponible en esta máquina: `cargo build --release` y `cargo test --verbose` fallan con errores de red al intentar descargar dependencias (`wasm-bindgen-macro-support`, luego `wayland-backend`). El `Cargo.lock` ya bloquea las versiones compatibles con Rust 1.85.1 declaradas en el README, pero las crates no estaban descargadas localmente y el host actual no las puede obtener. `cargo fmt --all` sí funciona (toolchain local) y dejó el código formateado. Quedan pendientes, para un host con crates.io accesible: (1) compilar, (2) ejecutar los 6 tests existentes, (3) correr `cargo clippy`, (4) ejecutar la GUI y generar las 8 capturas en `screenshots/`, (5) revisar las APIs de egui 0.29 señaladas en §4.3 (snippets.rs:74 y app.rs:126). 
 
 ---
 

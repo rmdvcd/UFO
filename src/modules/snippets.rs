@@ -1,6 +1,6 @@
-use eframe::egui::{Align, Layout, RichText, ScrollArea, TextEdit, Ui};
 use crate::module::{Module, ModuleCtx};
 use crate::state::Snippet;
+use eframe::egui::{Align, Layout, RichText, ScrollArea, TextEdit, Ui};
 
 pub struct Snippets {
     adding: bool,
@@ -34,7 +34,14 @@ impl Module for Snippets {
         ui.label(format!("{} snippets", ctx.state.snippets.len()));
     }
     fn render_expanded(&mut self, ui: &mut Ui, ctx: &mut ModuleCtx) {
-        if ui.button(if self.adding { "Close" } else { "+ Add snippet" }).clicked() {
+        if ui
+            .button(if self.adding {
+                "Close"
+            } else {
+                "+ Add snippet"
+            })
+            .clicked()
+        {
             self.adding = !self.adding;
         }
         if self.adding {
@@ -44,16 +51,10 @@ impl Module for Snippets {
                     .hint_text("body")
                     .desired_rows(4),
             );
-            ui.add(
-                TextEdit::singleline(&mut self.new_tags).hint_text("tags (comma separated)"),
-            );
+            ui.add(TextEdit::singleline(&mut self.new_tags).hint_text("tags (comma separated)"));
             if ui.button("Save").clicked() && !self.new_title.trim().is_empty() {
                 ctx.state.snippets.push(Snippet {
-                    id: format!(
-                        "s{}_{}",
-                        ctx.time_secs as u64,
-                        ctx.state.snippets.len()
-                    ),
+                    id: format!("s{}_{}", ctx.time_secs as u64, ctx.state.snippets.len()),
                     title: self.new_title.trim().to_string(),
                     body: self.new_body.clone(),
                     tags: self.new_tags.clone(),

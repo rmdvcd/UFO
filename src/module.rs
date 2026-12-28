@@ -1,6 +1,6 @@
-use eframe::egui::Ui;
 use crate::config::Config;
 use crate::state::AppState;
+use eframe::egui::Ui;
 
 /// Shared context handed to every module each frame.
 pub struct ModuleCtx<'a> {
