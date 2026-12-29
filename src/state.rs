@@ -1,11 +1,5 @@
+use crate::paths::data_dir;
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
-
-pub fn data_dir() -> PathBuf {
-    directories::ProjectDirs::from("", "", "UFO")
-        .map(|d| d.config_dir().to_path_buf())
-        .unwrap_or_else(|| PathBuf::from("."))
-}
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Snippet {

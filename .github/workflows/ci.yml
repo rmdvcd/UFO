@@ -1,9 +1,9 @@
 name: CI
 
-# Builds and tests UFO on the platforms it supports (Windows + Linux).
-# The crate depends on crates.io packages (egui / eframe / wgpu, ...), so this
-# must run where crates.io is reachable. It cannot run inside the offline
-# analysis sandbox used to author these tests.
+# Builds and tests UFO on Windows and Linux.
+# The crate depends on crates.io packages (egui, eframe, wgpu, ...), so this
+# must run where crates.io is reachable. It cannot run in the offline sandbox
+# where these tests were written.
 
 on:
   push:
@@ -48,12 +48,12 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
-      # Informational only — does not block the build.
+      # Informational only; does not block the build.
       - name: Check formatting
         continue-on-error: true
         run: cargo fmt --all -- --check
 
-      # Informational only — does not block the build.
+      # Informational only; does not block the build.
       - name: Clippy
         continue-on-error: true
         run: cargo clippy --all-targets

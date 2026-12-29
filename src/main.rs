@@ -6,6 +6,7 @@ mod app;
 mod config;
 mod module;
 mod modules;
+mod paths;
 mod state;
 
 use eframe::egui;
@@ -18,7 +19,7 @@ fn main() -> eframe::Result<()> {
             .with_transparent(true)
             .with_always_on_top()
             .with_inner_size(egui::vec2(520.0, 42.0))
-            .with_min_inner_size(egui::vec2(360.0, 42.0)),
+            .with_min_inner_size(egui::vec2(config::MIN_WIDTH, 42.0)),
         ..Default::default()
     };
 

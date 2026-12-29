@@ -1,28 +1,19 @@
 # UFO
 
-UFO is a **Dynamic-Island style** desktop companion for developers on **Windows and Linux**, written in
-**Rust + egui/eframe**. It lives as a small pill at the top-center of the screen and expands
-on hover to reveal developer tools. Inspired by *Nusa*, but rebuilt around a developer-tool
-focus and a clean, extensible module architecture.
+UFO is a desktop companion for developers on Windows and Linux, built with Rust and egui/eframe. It sits at the top-center of the screen as a small pill and expands on hover into a panel with developer tools. The idea comes from Nusa; the code is organized around a `Module` trait so each tool lives in its own file.
 
-## Features
+You can switch tools with the `‹ ›` buttons, the page dots, the arrow keys or the mouse wheel. The pin button keeps the panel open, and `Esc` closes it.
 
-- 🪟 Floating, frameless, always-on-top, transparent **notch** (top-center)
-- 🖱️ Hover-to-expand / move-away-to-collapse with smooth animation
-- 🧩 Pluggable **module system** (`Module` trait) — add a tool by implementing one trait
-- 💾 **Local-first**: everything is stored on disk as JSON, no accounts, no telemetry
-- ⌨️ Switch tools with the `‹ ›` buttons, the page dots, arrow keys, or the mouse wheel
+## Modules
 
-## Built-in modules
-
-| Module            | What it does                                                        |
-| ----------------- | ------------------------------------------------------------------- |
-| 🕒 Clock           | Date / time                                                         |
-| 📊 System Monitor  | CPU (global + per-core), memory, disks, network, top processes      |
-| ⌨ Terminal        | Non-interactive shell command runner (threaded, non-blocking)      |
-| 📜 Log Viewer      | Tail any log file (1 s refresh)                                     |
-| 📋 Snippets        | Save / copy / delete code & text snippets (persisted)              |
-| ⚙ Settings         | Width, expanded height, click-through, save / reset / quit         |
+| Module | Description |
+|---|---|
+| Clock | Date and time |
+| System Monitor | CPU (total and per-core), memory, disks, network, top processes |
+| Terminal | Runs one non-interactive shell command at a time on a background thread |
+| Log Viewer | Tails the last 300 lines of a log file, refreshed once per second |
+| Snippets | Saves, copies and deletes code or text snippets; stored in the app state file |
+| Settings | Window width and expanded height, click-through, save, reset and quit |
 
 ## Run
 
@@ -35,23 +26,20 @@ cargo run --release
 - Windows
 - Linux (X11 and Wayland)
 
-Verified with Rust/Cargo 1.85.1. The included `Cargo.lock` pins transitive dependencies
-compatible with that toolchain, so the same source can be built on Windows and Linux.
-If you regenerate the lockfile with an older Cargo, use
-`CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo update` to select compatible versions.
+Built and tested with Rust/Cargo 1.100.1 on Windows 11: `cargo build --release`, `cargo test` (9 tests), `cargo fmt --check` and `cargo clippy --all-targets` pass. The included `Cargo.lock` pins transitive dependencies compatible with Rust 1.85.1 as well, so the same source can be built on Windows and Linux. If you regenerate the lockfile with an older Cargo, use `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo update` to select compatible versions.
 
-On Debian/Ubuntu Linux, X11 also needs the system package `libxkbcommon-x11-0` (for example,
-`sudo apt install libxkbcommon-x11-0`). Wayland requires a running Wayland session.
+On Debian/Ubuntu Linux, X11 also needs the system package `libxkbcommon-x11-0` (for example, `sudo apt install libxkbcommon-x11-0`). Wayland requires a running Wayland session.
 
 ## Architecture
 
 ```
 src/
-  main.rs        entry point + native window options (frameless, transparent, topmost)
-  app.rs         App state machine: notch window, hover/animation, module host
-  module.rs      Module trait + ModuleCtx (shared state/config passed to modules)
-  config.rs      Config (JSON) — window geometry, click-through, start module
-  state.rs       AppState (JSON) — persisted per-user data (snippets, ...)
+  main.rs        entry point and native window options (frameless, transparent, topmost)
+  app.rs         App state machine: notch window, hover and animation, module host
+  module.rs      Module trait and ModuleCtx (shared state and config passed to modules)
+  config.rs      Config (JSON): window geometry, click-through, start module; width bounds
+  state.rs       AppState (JSON): persisted per-user data (snippets, ...)
+  paths.rs       data_dir(): common location of config.json and state.json
   modules/       one file per module; build_modules() wires them up
 ```
 
@@ -68,16 +56,10 @@ pub trait Module {
 }
 ```
 
-To add a tool: create `src/modules/my_tool.rs`, implement `Module`, and register it in
-`src/modules/mod.rs::build_modules()`.
+To add a tool, create `src/modules/my_tool.rs`, implement `Module`, and register it in `src/modules/mod.rs::build_modules()`.
 
-## Known limitations / next steps
+## Known limitations
 
-- **Click-through** (`config.click_through`) is wired via `ViewportCommand::MousePassthrough`
-  but, with a single window, enabling it also disables hover detection (deadlock). The
-  production approach is a second, invisible always-on-top "hit-test" window that toggles
-  passthrough on the visible window. This is the recommended next extension.
-- **Interactive terminal** uses a non-interactive `sh -c` / `cmd /C` runner. Replacing it
-  with a real PTY (`portable-pty`) is planned.
-- Window positioning uses `monitor_size` from egui; on some Wayland compositors this may be
-  unavailable (falls back to the default position).
+- Click-through (`config.click_through`) uses `ViewportCommand::MousePassthrough`. With a single window, enabling it also stops hover detection because the window no longer receives pointer events. The next step is a second invisible always-on-top hit-test window that toggles passthrough on the visible window.
+- The terminal runs commands through a non-interactive `sh -c` or `cmd /C` runner. A real PTY via `portable-pty` is planned.
+- Window centering uses `monitor_size` from egui. Some Wayland compositors do not provide it, and the window falls back to the default position.

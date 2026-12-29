@@ -1,11 +1,9 @@
+use crate::paths::data_dir;
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
 
-fn data_dir() -> PathBuf {
-    directories::ProjectDirs::from("", "", "UFO")
-        .map(|d| d.config_dir().to_path_buf())
-        .unwrap_or_else(|| PathBuf::from("."))
-}
+/// Bounds for the notch width, shared by the window, Settings and layout code.
+pub const MIN_WIDTH: f32 = 360.0;
+pub const MAX_WIDTH: f32 = 900.0;
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Config {

@@ -1,3 +1,4 @@
+use crate::config::{MAX_WIDTH, MIN_WIDTH};
 use crate::module::{Module, ModuleCtx};
 use eframe::egui::{RichText, Slider, Ui, ViewportCommand};
 
@@ -25,9 +26,9 @@ impl Module for Settings {
     fn render_expanded(&mut self, ui: &mut Ui, ctx: &mut ModuleCtx) {
         ui.checkbox(
             &mut ctx.config.click_through,
-            "Click-through when collapsed (needs hover layer — see README)",
+            "Click-through when collapsed (requires hover layer; see README)",
         );
-        ui.add(Slider::new(&mut ctx.config.width, 320.0..=900.0).text("Width"));
+        ui.add(Slider::new(&mut ctx.config.width, MIN_WIDTH..=MAX_WIDTH).text("Width"));
         ui.add(Slider::new(&mut ctx.config.expanded_h, 240.0..=800.0).text("Expanded height"));
         ui.horizontal(|ui| {
             if ui.button("Save now").clicked() {
@@ -42,7 +43,7 @@ impl Module for Settings {
             }
         });
         ui.label(
-            RichText::new("UFO — Rust + egui notch for developers on Windows and Linux")
+            RichText::new("UFO: Rust + egui notch for Windows and Linux")
                 .weak()
                 .small(),
         );

@@ -94,7 +94,7 @@ impl Module for SysMon {
 
         let mut rx = 0u64;
         let mut tx = 0u64;
-        for (_name, network) in self.networks.iter() {
+        for network in self.networks.values() {
             rx += network.received();
             tx += network.transmitted();
         }

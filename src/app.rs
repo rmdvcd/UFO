@@ -6,10 +6,29 @@ use eframe::egui::{
 };
 use eframe::{CreationContext, Frame as EframeFrame};
 
-use crate::config::Config;
+use crate::config::{Config, MAX_WIDTH, MIN_WIDTH};
 use crate::module::{Module, ModuleCtx};
 use crate::modules::build_modules;
 use crate::state::AppState;
+
+fn smoothstep(t: f32) -> f32 {
+    t * t * (3.0 - 2.0 * t)
+}
+
+fn wrap_index(current: usize, direction: isize, len: usize) -> usize {
+    if len == 0 {
+        return 0;
+    }
+    (current as isize + direction).rem_euclid(len as isize) as usize
+}
+
+fn clamped_geometry(config: &Config, expand_t: f32) -> (f32, f32) {
+    let width = config.width.clamp(MIN_WIDTH, MAX_WIDTH);
+    let collapsed_h = config.collapsed_h.clamp(36.0, 80.0);
+    let expanded_h = config.expanded_h.clamp(collapsed_h + 80.0, 800.0);
+    let height = collapsed_h + (expanded_h - collapsed_h) * smoothstep(expand_t);
+    (width, height)
+}
 
 /// Owns the notch window, its animation state, and the pluggable module host.
 pub struct App {
@@ -73,7 +92,7 @@ impl App {
         if len == 0 {
             return;
         }
-        self.current = (self.current as isize + direction).rem_euclid(len as isize) as usize;
+        self.current = wrap_index(self.current, direction, len);
         self.config.start_module = self.modules[self.current].id().to_string();
         self.dismissed = false;
     }
@@ -87,13 +106,7 @@ impl App {
             (self.expand_t - step).max(0.0)
         };
 
-        // Smoothstep makes the small window feel less mechanical than a linear resize.
-        let t = self.expand_t;
-        let eased = t * t * (3.0 - 2.0 * t);
-        let width = self.config.width.clamp(320.0, 900.0);
-        let collapsed_h = self.config.collapsed_h.clamp(36.0, 80.0);
-        let expanded_h = self.config.expanded_h.clamp(collapsed_h + 80.0, 800.0);
-        let height = collapsed_h + (expanded_h - collapsed_h) * eased;
+        let (width, height) = clamped_geometry(&self.config, self.expand_t);
         let desired_size = egui::vec2(width, height);
 
         if (self.last_width - width).abs() > 0.5 {
@@ -104,7 +117,7 @@ impl App {
 
         if self
             .last_size
-            .map_or(true, |last| (last - desired_size).length() > 0.5)
+            .is_none_or(|last| (last - desired_size).length() > 0.5)
         {
             ctx.send_viewport_cmd(ViewportCommand::InnerSize(desired_size));
             self.last_size = Some(desired_size);
@@ -222,14 +235,14 @@ impl App {
 
         ui.separator();
         ui.horizontal(|ui| {
-            for i in 0..modules.len() {
+            for (i, module) in modules.iter().enumerate() {
                 if ui
                     .small_button(if i == *current { "●" } else { "○" })
-                    .on_hover_text(modules[i].title())
+                    .on_hover_text(module.title())
                     .clicked()
                 {
                     *current = i;
-                    module_ctx.config.start_module = modules[i].id().to_string();
+                    module_ctx.config.start_module = module.id().to_string();
                 }
             }
             ui.label(RichText::new("← → switch · Esc close").weak().small());
@@ -317,7 +330,7 @@ impl eframe::App for App {
         );
         let frame = Frame::none()
             .fill(Color32::from_rgba_unmultiplied(15, 20, 28, 248))
-            .stroke(Stroke::new(1.0, accent))
+            .stroke(Stroke::new(1.0_f32, accent))
             .rounding(Rounding::same(14.0))
             .inner_margin(if show_expanded {
                 Margin::symmetric(12.0, 10.0)
@@ -364,5 +377,66 @@ impl eframe::App for App {
         self.config.start_module = self.modules[self.current].id().to_string();
         self.config.save();
         self.state.save();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn smoothstep_endpoints_and_midpoint() {
+        assert_eq!(smoothstep(0.0), 0.0);
+        assert_eq!(smoothstep(1.0), 1.0);
+        assert!((smoothstep(0.5) - 0.5).abs() < 1e-6);
+        assert!(smoothstep(0.25) < smoothstep(0.5));
+        assert!(smoothstep(0.5) < smoothstep(0.75));
+    }
+
+    #[test]
+    fn wrap_index_wraps_both_ways() {
+        assert_eq!(wrap_index(0, 1, 6), 1);
+        assert_eq!(wrap_index(5, 1, 6), 0);
+        assert_eq!(wrap_index(0, -1, 6), 5);
+        assert_eq!(wrap_index(3, -1, 6), 2);
+        assert_eq!(wrap_index(2, -10, 6), 4);
+        assert_eq!(wrap_index(4, 10, 6), 2);
+        assert_eq!(wrap_index(0, 1, 0), 0);
+    }
+
+    #[test]
+    fn clamped_geometry_respects_bounds() {
+        let narrow = Config {
+            width: 100.0,
+            ..Config::default()
+        };
+        let (width, collapsed) = clamped_geometry(&narrow, 0.0);
+        assert_eq!(width, MIN_WIDTH);
+        assert_eq!(collapsed, 42.0);
+
+        let wide = Config {
+            width: 5000.0,
+            ..Config::default()
+        };
+        let (width, expanded) = clamped_geometry(&wide, 1.0);
+        assert_eq!(width, MAX_WIDTH);
+        assert_eq!(expanded, 470.0);
+
+        let small = Config {
+            collapsed_h: 10.0,
+            expanded_h: 100.0,
+            ..Config::default()
+        };
+        let (_, collapsed) = clamped_geometry(&small, 0.0);
+        let (_, expanded) = clamped_geometry(&small, 1.0);
+        assert_eq!(collapsed, 36.0);
+        assert_eq!(expanded, 116.0);
+
+        let tall = Config {
+            expanded_h: 2000.0,
+            ..Config::default()
+        };
+        let (_, expanded) = clamped_geometry(&tall, 1.0);
+        assert_eq!(expanded, 800.0);
     }
 }
