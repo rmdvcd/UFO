@@ -7,10 +7,11 @@ El sandbox solo tiene salida a `github.com`. `crates.io`, `static.rust-lang.org`
 ## 0. Contexto del proyecto
 
 - Nombre: `ufo` v0.1.0, edition 2021.
-- Aplicación: companion de escritorio tipo Dynamic Island para desarrolladores en Windows y Linux, hecho con Rust y egui/eframe. Ocupa una notch flotante arriba en el centro y se expande al pasar el ratón.
+- Aplicación: companion de escritorio tipo Dynamic Island para desarrolladores en Windows y Linux, hecho con Rust y egui/eframe. Ocupa una notch flotante arriba en el centro, pegada al borde superior, y se expande al pasar el ratón. Su estética está inspirada en Nusa (negro puro, esquinas inferiores redondeadas, anillo verde, puntos de página y tarjetas oscuras).
 - Estructura:
   - `src/main.rs`: entrada y opciones de ventana nativa.
   - `src/app.rs`: máquina de estados (notch, animación y host de módulos).
+  - `src/theme.rs`: sistema de diseño (paleta, fuentes nativas, iconos vectoriales y widgets propios).
   - `src/module.rs`: trait `Module` y `ModuleCtx`.
   - `src/config.rs` y `src/state.rs`: `Config` y `AppState`, persistidos en JSON.
   - `src/paths.rs`: `data_dir()`, ruta común de `config.json` y `state.json`.
@@ -201,16 +202,33 @@ Sección completada el 2026-12-28 en Windows 11 con Rust 1.100.1.
 - 4.4: sin cambios; click-through sigue documentado como limitación.
 - 4.5: `smoothstep`, `wrap_index` y `clamped_geometry` extraídas en `src/app.rs` con tests de puntos extremos, wrap-around y clamps de anchura/altura.
 - Extras: `Stroke::new(1.0_f32, accent)` elimina el aviso `float_literal_f32_fallback` de Rust 1.100; bucles de `app.rs` y `sysmon.rs` ajustados según Clippy; `src/main.rs` registra el módulo `paths`.
+- Rediseño visual Nusa (2026-12-30): añadido `src/theme.rs` con tokens de color (negro puro `#000000`, superficies `#1C1C1E`/`#2C2C2E`/`#3A3A3C`, acentos iOS), carga en tiempo de ejecución de fuentes nativas (`Segoe UI`/`Segoe UI Semibold` y `Cascadia Mono`/`Consolas` en Windows; DejaVu/Liberation en Linux, con fallback a las fuentes de egui), iconos vectoriales y widgets propios (tarjetas, botones, chips, sliders, toggle, barras de progreso, campos de texto, estado vacío con borde discontinuo, anillo de estado y puntos de página).
+- `src/app.rs` (2026-12-30): notch pegada al borde superior con esquinas inferiores redondeadas; píldora colapsada de 176×34 px con anillo verde y resumen del módulo centrado; barra superior con título, reloj, anillo y pin; puntos de página fijados al pie y flechas `‹ ›` en los márgenes laterales; área de contenido de tamaño fijo para que los puntos no salten entre módulos. Se conservan hover, pin, `Esc`, flechas, rueda y click-through.
+- `src/config.rs` y `src/main.rs` (2026-12-30): nuevos valores por defecto (`width = 460`, `collapsed_h = 34`, `expanded_h = 440`, `COLLAPSED_WIDTH = 176`) y tamaño inicial mínimo de la píldora; tests de geometría actualizados.
+- `src/modules/*` (2026-12-30): reestilizados los 6 módulos con el tema (Clock centrado, SysMon con tarjetas y barras, Terminal/LogView con tarjetas de salida, Snippets con botón amarillo y estado vacío discontinuo, Settings con sliders/toggle/acciones). Se mantiene la lógica y los ids de los módulos.
+- `src/module.rs` (2026-12-30): `#[allow(dead_code)]` en `icon()` porque la nueva UI usa iconos vectoriales del tema y ya no llama a ese método.
 
 ### 5.4 Capturas de pantalla (`screenshots/`)
 
-Generadas las 8 capturas con la app en ejecución: `collapsed.png`, `expanded_clock.png`, `expanded_sysmon.png`, `expanded_terminal.png`, `expanded_logview.png`, `expanded_snippets.png`, `expanded_settings.png` y `build_test.png`. La de `build_test.png` muestra el Terminal ejecutando `cargo build && cargo test` con 9 tests superados; `expanded_logview.png` usa `AGENTE.md` como archivo y `expanded_snippets.png` tiene dos snippets de ejemplo.
+Generadas las 8 capturas con la app en ejecución: `collapsed.png`, `expanded_clock.png`, `expanded_sysmon.png`, `expanded_terminal.png`, `expanded_logview.png`, `expanded_snippets.png`, `expanded_settings.png` y `build_test.png`. La de `build_test.png` muestra el Terminal ejecutando `cargo build && cargo test` con 9 tests superados; `expanded_logview.png` usa `AGENTE.md` como archivo y `expanded_snippets.png` tiene dos snippets de ejemplo. Todas se regeneraron el 2026-12-30 con el rediseño Nusa en el tamaño por defecto (540×60 px la colapsada y 540×495 px las expandidas).
 
 ### 5.5 Conclusión
 
 El proyecto compila en release, pasa `cargo test` (9/9), `cargo fmt --check` y `cargo clippy --all-targets` sin avisos, y la GUI funciona en Windows 11 con Rust 1.100.1. Las correcciones de §4 están aplicadas y documentadas en §5.3.
 
 Queda como mejora futura, fuera de este alcance, la segunda ventana de hit-test para click-through (§4.4) y el PTY interactivo del Terminal.
+
+### 5.6 Verificación del rediseño (2026-12-30)
+
+| Paso | Comando | Estado | Notas |
+|---|---|---|---|
+| build | `cargo build --release` | Correcto | Sin advertencias. |
+| test | `cargo test` | Correcto | 9 tests superados, 0 fallos. |
+| fmt | `cargo fmt --all -- --check` | Correcto | Código formateado. |
+| clippy | `cargo clippy --all-targets` | Correcto | Sin avisos. |
+| GUI | `target\release\ufo.exe` | Correcto | Verificado en Windows 11: hover y expansión, puntos de página, flechas `‹ ›`, pin que mantiene el panel con el puntero fuera, `Esc` para colapsar, slider de ancho que redimensiona y recentra la ventana (641×440 px), Terminal ejecutando `cargo build && cargo test`, Log Viewer siguiendo `AGENTE.md`, creación de un snippet y ajustes de Settings sin scroll. |
+
+El diseño toma como referencia la app Nusa en ejecución: panel negro puro pegado al borde superior, esquinas inferiores redondeadas, anillo de estado verde con rayo, puntos de página, tipografía semibold compacta y tarjetas oscuras. No se modificaron la licencia, el propósito ni la lógica de los módulos.
 
 ## 6. Capturas de pantalla (`screenshots/`)
 

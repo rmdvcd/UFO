@@ -13,6 +13,7 @@ pub struct ModuleCtx<'a> {
 pub trait Module {
     fn id(&self) -> &'static str;
     fn title(&self) -> &'static str;
+    #[allow(dead_code)]
     fn icon(&self) -> &'static str {
         "•"
     }

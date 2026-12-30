@@ -1,19 +1,21 @@
 # Capturas de pantalla: UFO
 
-Esta carpeta contiene las capturas de la GUI de UFO en Windows 11, generadas el 2026-12-28 (ver `AGENTE.md`, §5.4 y §6).
+Esta carpeta contiene las capturas de la GUI de UFO en Windows 11, regeneradas el 2026-12-30 con el rediseño visual inspirado en Nusa (ver `AGENTE.md`, §5.3 y §6). La ventana se muestra en su tamaño por defecto: notch colapsada de 176×34 px y panel expandido de 460×440 px, ambos pegados al borde superior.
 
 ## Archivos
 
 | Archivo | Contenido |
 |---|---|
-| `collapsed.png` | Notch colapsada (reloj) |
-| `expanded_clock.png` | Módulo Clock expandido |
-| `expanded_sysmon.png` | System Monitor expandido (CPU, memoria, discos, red y procesos) |
+| `collapsed.png` | Notch colapsada con el anillo de estado verde y el reloj |
+| `expanded_clock.png` | Módulo Clock expandido (hora grande, fecha y huso horario) |
+| `expanded_sysmon.png` | System Monitor expandido (tarjetas de CPU y memoria, red, núcleos y scroll) |
 | `expanded_terminal.png` | Terminal ejecutando `cargo build && cargo test` |
 | `expanded_logview.png` | Log Viewer mostrando el final de `AGENTE.md` |
-| `expanded_snippets.png` | Snippets con dos entradas de ejemplo (botones Copy y borrar) |
-| `expanded_settings.png` | Settings |
+| `expanded_snippets.png` | Snippets con dos entradas de ejemplo (chips, Copy y borrar) |
+| `expanded_settings.png` | Settings con sliders, toggle de click-through y acciones de datos |
 | `build_test.png` | Terminal con la salida de `cargo build && cargo test` y los 9 tests superados |
+
+Las capturas miden 540×60 px (`collapsed.png`) o 540×495 px (las expandidas) y recortan la zona superior central de la pantalla.
 
 ## Cómo regenerarlas
 
@@ -22,4 +24,4 @@ Esta carpeta contiene las capturas de la GUI de UFO en Windows 11, generadas el 
 3. Guarda los PNG aquí con los nombres de la tabla.
 4. Registra los resultados en `AGENTE.md` §5.
 
-Formato PNG y resolución libre.
+Formato PNG y resolución libre. Para capturar la notch colapsada, aleja el puntero de la ventana; para las expandidas, mantén el puntero dentro del panel y pulsa `Esc` antes de la siguiente captura si quieres volver al estado colapsado.

@@ -1,17 +1,20 @@
 use std::time::Duration;
 
+use chrono::Local;
 use eframe::egui::{
-    self, Color32, Context, Frame, Margin, RichText, Rounding, Shadow, Stroke, Ui, Vec2,
+    self, Align, Color32, Context, Layout, Margin, Pos2, Rect, Shadow, Ui, UiBuilder, Vec2,
     ViewportCommand,
 };
 use eframe::{CreationContext, Frame as EframeFrame};
 
-use crate::config::{Config, MAX_WIDTH, MIN_WIDTH};
+use crate::config::{Config, COLLAPSED_WIDTH, MAX_WIDTH, MIN_COLLAPSED_HEIGHT, MIN_WIDTH};
 use crate::module::{Module, ModuleCtx};
 use crate::modules::build_modules;
 use crate::state::AppState;
+use crate::theme::{self, Icon};
 
 fn smoothstep(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
 
@@ -23,10 +26,13 @@ fn wrap_index(current: usize, direction: isize, len: usize) -> usize {
 }
 
 fn clamped_geometry(config: &Config, expand_t: f32) -> (f32, f32) {
-    let width = config.width.clamp(MIN_WIDTH, MAX_WIDTH);
-    let collapsed_h = config.collapsed_h.clamp(36.0, 80.0);
+    let expanded_w = config.width.clamp(MIN_WIDTH, MAX_WIDTH);
+    let collapsed_w = COLLAPSED_WIDTH.min(expanded_w);
+    let collapsed_h = config.collapsed_h.clamp(MIN_COLLAPSED_HEIGHT, 80.0);
     let expanded_h = config.expanded_h.clamp(collapsed_h + 80.0, 800.0);
-    let height = collapsed_h + (expanded_h - collapsed_h) * smoothstep(expand_t);
+    let t = smoothstep(expand_t);
+    let width = collapsed_w + (expanded_w - collapsed_w) * t;
+    let height = collapsed_h + (expanded_h - collapsed_h) * t;
     (width, height)
 }
 
@@ -60,18 +66,10 @@ impl App {
             .position(|module| module.id() == config.start_module)
             .unwrap_or(0);
 
-        let mut visuals = egui::Visuals::dark();
-        visuals.panel_fill = Color32::from_rgba_unmultiplied(15, 20, 28, 248);
-        visuals.window_fill = visuals.panel_fill;
-        visuals.extreme_bg_color = Color32::from_rgba_unmultiplied(8, 12, 18, 255);
-        cc.egui_ctx.set_visuals(visuals);
-        cc.egui_ctx.style_mut(|style| {
-            style.spacing.item_spacing = egui::vec2(6.0, 6.0);
-            style.spacing.button_padding = egui::vec2(5.0, 2.0);
-        });
+        theme::install(&cc.egui_ctx);
 
         Self {
-            last_width: config.width,
+            last_width: COLLAPSED_WIDTH,
             config,
             state,
             modules,
@@ -98,7 +96,7 @@ impl App {
     }
 
     fn update_window(&mut self, ctx: &Context, should_open: bool, dt: f32) {
-        let speed = if should_open { 7.0 } else { 9.0 };
+        let speed = if should_open { 5.5 } else { 8.0 };
         let step = (dt * speed).clamp(0.0, 1.0);
         self.expand_t = if should_open {
             (self.expand_t + step).min(1.0)
@@ -110,7 +108,7 @@ impl App {
         let desired_size = egui::vec2(width, height);
 
         if (self.last_width - width).abs() > 0.5 {
-            // Keep the notch centered when its width is changed in Settings.
+            // Keep the notch centered while it grows from the pill into the panel.
             self.positioned = false;
             self.last_width = width;
         }
@@ -126,7 +124,8 @@ impl App {
         if !self.positioned {
             if let Some(monitor_size) = ctx.input(|i| i.viewport().monitor_size) {
                 let x = ((monitor_size.x - width) * 0.5).max(0.0);
-                ctx.send_viewport_cmd(ViewportCommand::OuterPosition(egui::pos2(x, 8.0)));
+                // Flush with the top edge, like a notch.
+                ctx.send_viewport_cmd(ViewportCommand::OuterPosition(egui::pos2(x, 0.0)));
                 self.positioned = true;
             }
         }
@@ -146,39 +145,37 @@ impl App {
         state: &mut AppState,
         config: &mut Config,
         time_secs: f64,
-        pinned: &mut bool,
     ) {
         if modules.is_empty() {
-            ui.label("No modules registered");
+            theme::label(
+                ui,
+                "No modules registered",
+                theme::regular(12.5),
+                theme::TEXT,
+            );
             return;
         }
-        let len = modules.len();
         let mut module_ctx = ModuleCtx {
             state,
             config,
             time_secs,
         };
 
-        ui.horizontal(|ui| {
-            if ui.small_button("‹").clicked() {
-                *current = (*current + len - 1) % len;
-            }
-            if ui.small_button("›").clicked() {
-                *current = (*current + 1) % len;
-            }
-            module_ctx.config.start_module = modules[*current].id().to_string();
-
-            let module = &mut modules[*current];
-            ui.label(RichText::new(module.icon()).size(16.0));
-            module.render_collapsed(ui, &mut module_ctx);
-
-            if ui
-                .small_button(if *pinned { "●" } else { "○" })
-                .on_hover_text("Keep expanded")
-                .clicked()
-            {
-                *pinned = !*pinned;
-            }
+        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            ui.add_space(14.0);
+            theme::status_ring(ui, 19.0);
+            ui.add_space(8.0);
+            let remaining_w = ui.available_width();
+            let remaining_h = ui.available_height().max(20.0);
+            ui.allocate_ui_with_layout(
+                egui::vec2(remaining_w, remaining_h),
+                Layout::centered_and_justified(egui::Direction::LeftToRight),
+                |ui| {
+                    let module = &mut modules[*current];
+                    module.render_collapsed(ui, &mut module_ctx);
+                },
+            );
         });
     }
 
@@ -194,59 +191,121 @@ impl App {
         dismissed: &mut bool,
     ) {
         if modules.is_empty() {
-            ui.label("No modules registered");
+            theme::label(
+                ui,
+                "No modules registered",
+                theme::regular(12.5),
+                theme::TEXT,
+            );
             return;
         }
         let len = modules.len();
-        let mut module_ctx = ModuleCtx {
-            state,
-            config,
-            time_secs,
-        };
+        let mut nav: Option<isize> = None;
+        let mut jump: Option<usize> = None;
+        let mut toggle_pin = false;
 
+        // Top bar: page title on the left, clock + status ring + pin on the right.
         ui.horizontal(|ui| {
-            if ui.small_button("‹").clicked() {
-                *current = (*current + len - 1) % len;
-            }
-            if ui.small_button("›").clicked() {
-                *current = (*current + 1) % len;
-            }
-            module_ctx.config.start_module = modules[*current].id().to_string();
-
-            let module = &modules[*current];
-            ui.label(RichText::new(module.icon()).size(18.0));
-            ui.heading(RichText::new(module.title()).strong());
-
-            if ui
-                .small_button(if *pinned { "●" } else { "○" })
-                .on_hover_text("Keep expanded")
-                .clicked()
-            {
-                *pinned = !*pinned;
-            }
-            if ui.small_button("×").on_hover_text("Close (Esc)").clicked() {
-                *pinned = false;
-                *dismissed = true;
-            }
-        });
-        ui.separator();
-
-        modules[*current].render_expanded(ui, &mut module_ctx);
-
-        ui.separator();
-        ui.horizontal(|ui| {
-            for (i, module) in modules.iter().enumerate() {
-                if ui
-                    .small_button(if i == *current { "●" } else { "○" })
-                    .on_hover_text(module.title())
+            ui.spacing_mut().item_spacing.x = 8.0;
+            theme::label(
+                ui,
+                modules[*current].title(),
+                theme::semibold(15.0),
+                theme::TEXT,
+            );
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let pin_icon = if *pinned { Icon::PinOn } else { Icon::Pin };
+                if theme::icon_button(ui, pin_icon, 22.0, *pinned)
+                    .on_hover_text("Keep expanded")
                     .clicked()
                 {
-                    *current = i;
-                    module_ctx.config.start_module = module.id().to_string();
+                    toggle_pin = true;
                 }
-            }
-            ui.label(RichText::new("← → switch · Esc close").weak().small());
+                theme::status_ring(ui, 18.0);
+                let now = Local::now();
+                theme::label(
+                    ui,
+                    now.format("%I:%M %p").to_string().to_uppercase(),
+                    theme::semibold(12.5),
+                    theme::TEXT,
+                );
+            });
         });
+        ui.add_space(8.0);
+
+        // Pin the page dots to the bottom and give the module a fixed content
+        // rectangle, so pages with little or a lot of content behave the same.
+        let nav_h = 26.0;
+        let content_rect = Rect::from_min_size(
+            ui.cursor().min,
+            egui::vec2(
+                ui.available_width(),
+                (ui.available_height() - nav_h).max(40.0),
+            ),
+        );
+        let dots_rect = Rect::from_min_max(
+            egui::pos2(ui.max_rect().left(), content_rect.bottom()),
+            ui.max_rect().right_bottom(),
+        );
+        let arrow_y = content_rect.center().y;
+
+        if len > 1 {
+            let arrow_offset = theme::PANEL_PAD_X - 15.0;
+            let left_center = Pos2::new(ui.max_rect().left() - arrow_offset, arrow_y);
+            if theme::nav_arrow(ui, "nav_prev", Icon::ChevronLeft, left_center).clicked() {
+                nav = Some(-1);
+            }
+            let right_center = Pos2::new(ui.max_rect().right() + arrow_offset, arrow_y);
+            if theme::nav_arrow(ui, "nav_next", Icon::ChevronRight, right_center).clicked() {
+                nav = Some(1);
+            }
+        }
+
+        {
+            let mut module_ctx = ModuleCtx {
+                state,
+                config,
+                time_secs,
+            };
+            ui.allocate_new_ui(
+                UiBuilder::new()
+                    .max_rect(content_rect)
+                    .layout(Layout::top_down(Align::Min)),
+                |ui| {
+                    ui.set_width(content_rect.width());
+                    let module = &mut modules[*current];
+                    module.render_expanded(ui, &mut module_ctx);
+                },
+            );
+        }
+
+        let dots = ui.allocate_new_ui(
+            UiBuilder::new()
+                .max_rect(dots_rect)
+                .layout(Layout::top_down(Align::Center)),
+            |ui| {
+                ui.set_width(dots_rect.width());
+                theme::page_dots(ui, dots_rect.height(), *current, len)
+            },
+        );
+        if let Some(index) = dots.inner {
+            jump = Some(index);
+        }
+
+        if toggle_pin {
+            *pinned = !*pinned;
+        }
+        if let Some(direction) = nav {
+            *current = wrap_index(*current, direction, len);
+            *dismissed = false;
+        }
+        if let Some(index) = jump {
+            *current = index;
+            *dismissed = false;
+        }
+        if toggle_pin || nav.is_some() || jump.is_some() {
+            config.start_module = modules[*current].id().to_string();
+        }
     }
 }
 
@@ -293,11 +352,9 @@ impl eframe::App for App {
         if !text_focused {
             if previous || scroll_x < -2.0 {
                 self.select_relative(-1);
-                self.pinned = true;
             }
             if next || scroll_x > 2.0 {
                 self.select_relative(1);
-                self.pinned = true;
             }
             if escape {
                 self.pinned = false;
@@ -321,31 +378,30 @@ impl eframe::App for App {
             }
         }
 
-        let show_expanded = self.expand_t > 0.02;
-        let accent = Color32::from_rgba_unmultiplied(
-            (self.config.accent[0] * 255.0).round() as u8,
-            (self.config.accent[1] * 255.0).round() as u8,
-            (self.config.accent[2] * 255.0).round() as u8,
-            (self.config.accent[3] * 255.0).round() as u8,
-        );
-        let frame = Frame::none()
-            .fill(Color32::from_rgba_unmultiplied(15, 20, 28, 248))
-            .stroke(Stroke::new(1.0_f32, accent))
-            .rounding(Rounding::same(14.0))
-            .inner_margin(if show_expanded {
-                Margin::symmetric(12.0, 10.0)
-            } else {
-                Margin::symmetric(10.0, 5.0)
-            })
-            .shadow(Shadow {
-                offset: egui::vec2(0.0, 4.0),
-                blur: 16.0,
-                spread: 0.0,
-                color: Color32::from_black_alpha(110),
-            });
+        let show_expanded = self.expand_t > 0.45;
+        let radius = MIN_COLLAPSED_HEIGHT * 0.5
+            + (24.0 - MIN_COLLAPSED_HEIGHT * 0.5) * smoothstep(self.expand_t);
+        let margin = if show_expanded {
+            Margin {
+                left: theme::PANEL_PAD_X,
+                right: theme::PANEL_PAD_X,
+                top: 12.0,
+                bottom: 2.0,
+            }
+        } else {
+            Margin::ZERO
+        };
+        let frame = theme::panel_frame(radius, margin).shadow(Shadow {
+            offset: egui::vec2(0.0, 6.0),
+            blur: 18.0,
+            spread: 0.0,
+            color: Color32::from_black_alpha(100),
+        });
 
         egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
             if show_expanded {
+                let opacity = smoothstep(((self.expand_t - 0.35) / 0.65).clamp(0.0, 1.0));
+                ui.set_opacity(opacity);
                 Self::render_expanded_ui(
                     ui,
                     &mut self.modules,
@@ -357,6 +413,8 @@ impl eframe::App for App {
                     &mut self.dismissed,
                 );
             } else {
+                let opacity = 1.0 - smoothstep((self.expand_t / 0.45).clamp(0.0, 1.0));
+                ui.set_opacity(opacity);
                 Self::render_collapsed_ui(
                     ui,
                     &mut self.modules,
@@ -364,7 +422,6 @@ impl eframe::App for App {
                     &mut self.state,
                     &mut self.config,
                     self.time_secs,
-                    &mut self.pinned,
                 );
             }
         });
@@ -411,8 +468,10 @@ mod tests {
             ..Config::default()
         };
         let (width, collapsed) = clamped_geometry(&narrow, 0.0);
-        assert_eq!(width, MIN_WIDTH);
-        assert_eq!(collapsed, 42.0);
+        assert_eq!(width, COLLAPSED_WIDTH);
+        assert_eq!(collapsed, MIN_COLLAPSED_HEIGHT);
+        let (expanded_width, _) = clamped_geometry(&narrow, 1.0);
+        assert_eq!(expanded_width, MIN_WIDTH);
 
         let wide = Config {
             width: 5000.0,
@@ -420,7 +479,7 @@ mod tests {
         };
         let (width, expanded) = clamped_geometry(&wide, 1.0);
         assert_eq!(width, MAX_WIDTH);
-        assert_eq!(expanded, 470.0);
+        assert_eq!(expanded, 440.0);
 
         let small = Config {
             collapsed_h: 10.0,
@@ -429,8 +488,8 @@ mod tests {
         };
         let (_, collapsed) = clamped_geometry(&small, 0.0);
         let (_, expanded) = clamped_geometry(&small, 1.0);
-        assert_eq!(collapsed, 36.0);
-        assert_eq!(expanded, 116.0);
+        assert_eq!(collapsed, 34.0);
+        assert_eq!(expanded, 114.0);
 
         let tall = Config {
             expanded_h: 2000.0,
