@@ -225,17 +225,18 @@ impl App {
                 let now = Local::now();
                 theme::label(
                     ui,
-                    now.format("%I:%M %p").to_string().to_uppercase(),
-                    theme::semibold(12.5),
+                    now.format("%-I:%M%p").to_string().to_uppercase(),
+                    theme::semibold(13.0),
                     theme::TEXT,
                 );
             });
         });
         ui.add_space(8.0);
 
-        // Pin the page dots to the bottom and give the module a fixed content
-        // rectangle, so pages with little or a lot of content behave the same.
-        let nav_h = 26.0;
+        // Pin the dock + page dots to the bottom and give the module a fixed
+        // content rectangle, so pages with little or a lot of content behave
+        // the same.
+        let nav_h = 42.0;
         let content_rect = Rect::from_min_size(
             ui.cursor().min,
             egui::vec2(
@@ -243,7 +244,7 @@ impl App {
                 (ui.available_height() - nav_h).max(40.0),
             ),
         );
-        let dots_rect = Rect::from_min_max(
+        let nav_rect = Rect::from_min_max(
             egui::pos2(ui.max_rect().left(), content_rect.bottom()),
             ui.max_rect().right_bottom(),
         );
@@ -279,16 +280,38 @@ impl App {
             );
         }
 
-        let dots = ui.allocate_new_ui(
+        let tabs: Vec<theme::PageTab> = modules
+            .iter()
+            .map(|module| {
+                let (icon, accent) = match module.id() {
+                    "clock" => (Icon::Clock, theme::GREEN),
+                    "sysmon" => (Icon::Activity, theme::BLUE),
+                    "terminal" => (Icon::Terminal, theme::INDIGO),
+                    "logview" => (Icon::Logs, theme::ORANGE),
+                    "snippets" => (Icon::Note, theme::YELLOW),
+                    _ => (Icon::Settings, theme::TEXT),
+                };
+                theme::PageTab {
+                    id: module.id(),
+                    title: module.title(),
+                    icon,
+                    accent,
+                }
+            })
+            .collect();
+        let navigation = ui.allocate_new_ui(
             UiBuilder::new()
-                .max_rect(dots_rect)
+                .max_rect(nav_rect)
                 .layout(Layout::top_down(Align::Center)),
             |ui| {
-                ui.set_width(dots_rect.width());
-                theme::page_dots(ui, dots_rect.height(), *current, len)
+                ui.set_width(nav_rect.width());
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let dock = theme::page_dock(ui, 26.0, &tabs, *current);
+                let dots = theme::page_dots(ui, 16.0, *current, len);
+                (dock, dots)
             },
         );
-        if let Some(index) = dots.inner {
+        if let Some(index) = navigation.inner.0.or(navigation.inner.1) {
             jump = Some(index);
         }
 

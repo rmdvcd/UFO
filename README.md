@@ -1,8 +1,8 @@
 # UFO
 
-UFO is a desktop companion for developers on Windows and Linux, built with Rust and egui/eframe. It sits at the top-center of the screen as a small pill and expands on hover into a panel with developer tools. The look and feel are inspired by Nusa: a pure-black notch flush with the top edge, rounded bottom corners, a green status ring, page dots and dark iOS-like cards. The code is organized around a `Module` trait so each tool lives in its own file.
+UFO is a desktop companion for developers on Windows and Linux, built with Rust and egui/eframe. It sits at the top-center of the screen as a small pill and expands on hover into a panel with developer tools. The look and feel are inspired by Nusa: a pure-black notch flush with the top edge, rounded panel corners, a green status ring, a bottom icon dock with page dots and dark iOS-like cards. The code is organized around a `Module` trait so each tool lives in its own file.
 
-You can switch tools with the `‹ ›` buttons, the page dots, the arrow keys or the mouse wheel. The pin button keeps the panel open, and `Esc` closes it. The collapsed pill is 176×34 px and the expanded panel defaults to 460×440 px (both are flush with the top of the screen).
+You can switch tools with the bottom icon dock, the `‹ ›` buttons, the page dots, the arrow keys or the mouse wheel. The pin button keeps the panel open, and `Esc` closes it. The collapsed pill is 176×34 px and the expanded panel defaults to 460×440 px (both are flush with the top of the screen).
 
 ## Modules
 
@@ -17,7 +17,7 @@ You can switch tools with the `‹ ›` buttons, the page dots, the arrow keys o
 
 ## Interface
 
-- **Notch chrome**: the window grows from the compact pill into the panel around the top-center of the screen. The top bar holds the page title, the current time, the green status ring and the pin toggle. Page dots are pinned to the bottom and `‹ ›` arrows sit in the side gutters.
+- **Notch chrome**: the window grows from the compact pill into the panel around the top-center of the screen, with all four corners rounded like Nusa's floating notch. The top bar holds the page title, the current time (`1:09PM` style), the green status ring and the pin toggle. A dark capsule dock with one vector icon per module (the active one tinted with its accent colour) sits above the page dots at the bottom, and `‹ ›` arrows sit in the side gutters.
 - **Theme**: colours, typography and custom-painted controls live in `src/theme.rs`. The palette is pure black (`#000000`), dark surfaces (`#1C1C1E`/`#2C2C2E`/`#3A3A3C`), white and grey text, and iOS-dark accents (indigo, green, yellow, orange, blue, red).
 - **Fonts**: at startup UFO loads the native UI font when available (`Segoe UI` / `Segoe UI Semibold` on Windows, DejaVu or Liberation on Linux) and falls back to egui's bundled fonts. Monospace output uses Cascadia Mono or Consolas when present.
 - **Widgets**: cards, dashed empty states, rounded buttons, icon buttons, chips, progress bars, sliders, toggles, text fields and vector icons are painted by the theme instead of relying on default egui styling.
@@ -36,7 +36,7 @@ cargo run --release
 - Windows
 - Linux (X11 and Wayland)
 
-Built and tested with Rust/Cargo 1.100.1 on Windows 11 (the Nusa-inspired redesign was verified on 2026-12-30): `cargo build --release`, `cargo test` (9 tests), `cargo fmt --all -- --check` and `cargo clippy --all-targets` pass with no warnings. The included `Cargo.lock` pins transitive dependencies compatible with Rust 1.85.1 as well, so the same source can be built on Windows and Linux. If you regenerate the lockfile with an older Cargo, use `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo update` to select compatible versions.
+Built and tested with Rust/Cargo 1.100.1 on Windows 11 (the Nusa-inspired redesign and its 2027-01-01 refinement were verified on Windows 11): `cargo build --release`, `cargo test` (9 tests), `cargo fmt --all -- --check` and `cargo clippy --all-targets` pass with no warnings. The included `Cargo.lock` pins transitive dependencies compatible with Rust 1.85.1 as well, so the same source can be built on Windows and Linux. If you regenerate the lockfile with an older Cargo, use `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo update` to select compatible versions.
 
 On Debian/Ubuntu Linux, X11 also needs the system package `libxkbcommon-x11-0` (for example, `sudo apt install libxkbcommon-x11-0`). Wayland requires a running Wayland session.
 

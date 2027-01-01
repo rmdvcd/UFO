@@ -235,7 +235,12 @@ pub enum Icon {
     Plus,
     Copy,
     Trash,
+    Clock,
+    Activity,
+    Terminal,
     Logs,
+    Note,
+    Settings,
 }
 
 fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
@@ -307,10 +312,47 @@ pub fn paint_icon(
             painter.line_segment([p(-1.2, -2.0), p(-1.0, 3.0)], stroke);
             painter.line_segment([p(1.2, -2.0), p(1.0, 3.0)], stroke);
         }
+        Icon::Clock => {
+            painter.circle_stroke(c, 6.0 * u, stroke);
+            painter.line_segment([c, p(0.0, -3.6)], stroke);
+            painter.line_segment([c, p(2.8, 0.8)], stroke);
+        }
+        Icon::Activity => {
+            painter.line_segment([p(-4.6, 4.8), p(-4.6, -0.6)], stroke);
+            painter.line_segment([p(0.0, 4.8), p(0.0, -5.2)], stroke);
+            painter.line_segment([p(4.6, 4.8), p(4.6, -2.6)], stroke);
+        }
+        Icon::Terminal => {
+            painter.rect_stroke(
+                Rect::from_min_max(p(-6.2, -5.0), p(6.2, 5.0)),
+                Rounding::same(2.0 * u),
+                stroke,
+            );
+            painter.line_segment([p(-3.4, -1.8), p(-0.8, 0.0)], stroke);
+            painter.line_segment([p(-0.8, 0.0), p(-3.4, 1.8)], stroke);
+            painter.line_segment([p(1.0, 2.4), p(4.0, 2.4)], stroke);
+        }
         Icon::Logs => {
             for y in [-3.6, 0.0, 3.6] {
                 painter.circle_filled(p(-4.8, y), 0.9 * u, color);
                 painter.line_segment([p(-1.6, y), p(5.2, y)], stroke);
+            }
+        }
+        Icon::Note => {
+            painter.rect_stroke(
+                Rect::from_min_max(p(-5.0, -5.6), p(5.0, 5.6)),
+                Rounding::same(1.8 * u),
+                stroke,
+            );
+            painter.line_segment([p(-2.4, -1.0), p(2.4, -1.0)], stroke);
+            painter.line_segment([p(-2.4, 2.0), p(1.0, 2.0)], stroke);
+        }
+        Icon::Settings => {
+            painter.circle_stroke(c, 2.3 * u, stroke);
+            for i in 0..8 {
+                let a = i as f32 * std::f32::consts::TAU / 8.0;
+                let dir = Vec2::new(a.cos(), a.sin());
+                painter.line_segment([c + dir * 4.2 * u, c + dir * 6.2 * u], stroke);
             }
         }
     }
@@ -750,16 +792,12 @@ pub fn empty_state(
 // Expansion helpers
 // ---------------------------------------------------------------------------
 
-/// The animated panel shape: flush with the top edge, rounded bottom corners.
-pub fn panel_frame(bottom_radius: f32, margin: Margin) -> Frame {
+/// The animated panel shape: a rounded notch floating at the top edge, with
+/// all four corners curved like Nusa's panel captures.
+pub fn panel_frame(radius: f32, margin: Margin) -> Frame {
     Frame::none()
         .fill(BG)
-        .rounding(Rounding {
-            nw: 0.0,
-            ne: 0.0,
-            sw: bottom_radius,
-            se: bottom_radius,
-        })
+        .rounding(Rounding::same(radius))
         .inner_margin(margin)
 }
 
@@ -794,6 +832,89 @@ pub fn page_dots(ui: &mut Ui, height: f32, current: usize, len: usize) -> Option
         };
         let dot = Rect::from_center_size(Pos2::new(cx, rect.center().y), Vec2::new(dot_w, 4.0));
         ui.painter().rect_filled(dot, Rounding::same(2.0), color);
+    }
+    clicked
+}
+
+/// One entry of Nusa's rounded icon dock.
+#[derive(Clone, Copy, Debug)]
+pub struct PageTab {
+    pub id: &'static str,
+    pub title: &'static str,
+    pub icon: Icon,
+    pub accent: Color32,
+}
+
+/// The dark capsule dock Nusa reveals when the pointer reaches the bottom
+/// edge: one icon per page, the active one tinted with its accent colour and
+/// a thin separator before Settings.
+pub fn page_dock(ui: &mut Ui, height: f32, tabs: &[PageTab], current: usize) -> Option<usize> {
+    let width = ui.available_width();
+    let (area, _) = ui.allocate_exact_size(egui::vec2(width, height), Sense::hover());
+    if tabs.is_empty() {
+        return None;
+    }
+
+    let item_w = 26.0;
+    let sep_w = 9.0;
+    let pad_x = 10.0;
+    let has_separator = tabs
+        .iter()
+        .enumerate()
+        .any(|(i, tab)| i > 0 && tab.id == "settings");
+    let total = pad_x * 2.0 + item_w * tabs.len() as f32 + if has_separator { sep_w } else { 0.0 };
+    let capsule_h = 24.0_f32.min(height - 2.0).max(18.0);
+    let capsule = Rect::from_center_size(area.center(), egui::vec2(total, capsule_h));
+    ui.painter()
+        .rect_filled(capsule, Rounding::same(capsule_h * 0.5), SURFACE);
+
+    let mut x = capsule.left() + pad_x;
+    let mut clicked = None;
+    for (i, tab) in tabs.iter().enumerate() {
+        if i > 0 && tab.id == "settings" {
+            let line_x = x + sep_w * 0.5;
+            ui.painter().line_segment(
+                [
+                    Pos2::new(line_x, capsule.center().y - 6.0),
+                    Pos2::new(line_x, capsule.center().y + 6.0),
+                ],
+                Stroke::new(1.0_f32, SURFACE_3),
+            );
+            x += sep_w;
+        }
+
+        let center = Pos2::new(x + item_w * 0.5, capsule.center().y);
+        let hit = Rect::from_center_size(center, egui::vec2(item_w, capsule_h));
+        let resp = ui
+            .interact(hit, ui.id().with(("page_dock", i)), Sense::click())
+            .on_hover_text(tab.title);
+        let active = i == current;
+        let hovered = resp.hovered() && !active;
+        if hovered {
+            ui.painter()
+                .rect_filled(hit.shrink(1.0), Rounding::same(7.0), SURFACE_2);
+        }
+        let color = if active {
+            tab.accent
+        } else if resp.hovered() {
+            TEXT
+        } else {
+            TEXT_2
+        };
+        paint_icon(
+            ui.painter(),
+            Rect::from_center_size(center, Vec2::splat(14.0)),
+            tab.icon,
+            color,
+            if active { 2.1 } else { 1.8 },
+        );
+        if resp.hovered() {
+            ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+        }
+        if resp.clicked() {
+            clicked = Some(i);
+        }
+        x += item_w;
     }
     clicked
 }

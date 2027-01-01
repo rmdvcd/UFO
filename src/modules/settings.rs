@@ -54,7 +54,7 @@ impl Module for Settings {
                         slider_width,
                     );
 
-                    ui.add_space(10.0);
+                    ui.add_space(6.0);
                     ui.horizontal(|ui| {
                         theme::label(ui, "Expanded height", theme::regular(13.0), theme::TEXT);
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -80,7 +80,7 @@ impl Module for Settings {
                     );
                 });
 
-                ui.add_space(4.0);
+                ui.add_space(2.0);
                 theme::section_label(ui, "Data");
                 theme::card(ui, |ui| {
                     ui.horizontal(|ui| {
@@ -96,14 +96,6 @@ impl Module for Settings {
                         }
                     });
                 });
-
-                ui.add_space(8.0);
-                theme::label(
-                    ui,
-                    "UFO 0.1 · Rust + egui · Nusa-inspired notch",
-                    theme::regular(10.5),
-                    theme::TEXT_3,
-                );
             });
     }
 }

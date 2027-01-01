@@ -207,10 +207,13 @@ Sección completada el 2026-12-28 en Windows 11 con Rust 1.100.1.
 - `src/config.rs` y `src/main.rs` (2026-12-30): nuevos valores por defecto (`width = 460`, `collapsed_h = 34`, `expanded_h = 440`, `COLLAPSED_WIDTH = 176`) y tamaño inicial mínimo de la píldora; tests de geometría actualizados.
 - `src/modules/*` (2026-12-30): reestilizados los 6 módulos con el tema (Clock centrado, SysMon con tarjetas y barras, Terminal/LogView con tarjetas de salida, Snippets con botón amarillo y estado vacío discontinuo, Settings con sliders/toggle/acciones). Se mantiene la lógica y los ids de los módulos.
 - `src/module.rs` (2026-12-30): `#[allow(dead_code)]` en `icon()` porque la nueva UI usa iconos vectoriales del tema y ya no llama a ese método.
+- Ajuste Nusa (2027-01-01): `src/theme.rs` añade iconos vectoriales de módulo (`Clock`, `Activity`, `Terminal`, `Logs`, `Note`, `Settings`) y `page_dock`, un dock cápsula oscuro con un icono por página, el activo teñido con su color de acento y separador antes de Settings; `panel_frame` redondea las cuatro esquinas como el panel flotante de las capturas de Nusa.
+- `src/app.rs` (2027-01-01): barra superior con reloj sin espacio y en mayúsculas (`%-I:%M%p`, p. ej. `1:09PM`), dock de iconos sobre los puntos de página en el pie y mismas acciones de navegación; `src/modules/clock.rs` usa el mismo formato en la píldora colapsada.
+- `src/modules/settings.rs` (2027-01-01): espaciado compactado y pie decorativo eliminado para que las tarjetas y acciones de Settings quepan sin scroll en 440 px con el nuevo dock.
 
 ### 5.4 Capturas de pantalla (`screenshots/`)
 
-Generadas las 8 capturas con la app en ejecución: `collapsed.png`, `expanded_clock.png`, `expanded_sysmon.png`, `expanded_terminal.png`, `expanded_logview.png`, `expanded_snippets.png`, `expanded_settings.png` y `build_test.png`. La de `build_test.png` muestra el Terminal ejecutando `cargo build && cargo test` con 9 tests superados; `expanded_logview.png` usa `AGENTE.md` como archivo y `expanded_snippets.png` tiene dos snippets de ejemplo. Todas se regeneraron el 2026-12-30 con el rediseño Nusa en el tamaño por defecto (540×60 px la colapsada y 540×495 px las expandidas).
+Generadas las 8 capturas con la app en ejecución: `collapsed.png`, `expanded_clock.png`, `expanded_sysmon.png`, `expanded_terminal.png`, `expanded_logview.png`, `expanded_snippets.png`, `expanded_settings.png` y `build_test.png`. La de `build_test.png` muestra el Terminal ejecutando `cargo build && cargo test` con 9 tests superados; `expanded_logview.png` usa `AGENTE.md` como archivo y `expanded_snippets.png` tiene dos snippets de ejemplo. Todas se regeneraron el 2027-01-01 con el rediseño Nusa y el dock de iconos en el tamaño por defecto (540×60 px la colapsada y 540×495 px las expandidas).
 
 ### 5.5 Conclusión
 
@@ -218,7 +221,7 @@ El proyecto compila en release, pasa `cargo test` (9/9), `cargo fmt --check` y `
 
 Queda como mejora futura, fuera de este alcance, la segunda ventana de hit-test para click-through (§4.4) y el PTY interactivo del Terminal.
 
-### 5.6 Verificación del rediseño (2026-12-30)
+### 5.6 Verificación del rediseño (2026-12-30, refinado 2027-01-01)
 
 | Paso | Comando | Estado | Notas |
 |---|---|---|---|
@@ -226,9 +229,9 @@ Queda como mejora futura, fuera de este alcance, la segunda ventana de hit-test 
 | test | `cargo test` | Correcto | 9 tests superados, 0 fallos. |
 | fmt | `cargo fmt --all -- --check` | Correcto | Código formateado. |
 | clippy | `cargo clippy --all-targets` | Correcto | Sin avisos. |
-| GUI | `target\release\ufo.exe` | Correcto | Verificado en Windows 11: hover y expansión, puntos de página, flechas `‹ ›`, pin que mantiene el panel con el puntero fuera, `Esc` para colapsar, slider de ancho que redimensiona y recentra la ventana (641×440 px), Terminal ejecutando `cargo build && cargo test`, Log Viewer siguiendo `AGENTE.md`, creación de un snippet y ajustes de Settings sin scroll. |
+| GUI | `target\release\ufo.exe` | Correcto | Verificado en Windows 11: hover y expansión, dock de iconos y puntos de página, flechas `‹ ›`, pin que mantiene el panel con el puntero fuera, `Esc` para colapsar, slider de ancho que redimensiona y recentra la ventana (641×440 px), Terminal ejecutando `cargo build && cargo test`, Log Viewer siguiendo `AGENTE.md`, Snippets con dos entradas y ajustes de Settings sin scroll en 440 px. |
 
-El diseño toma como referencia la app Nusa en ejecución: panel negro puro pegado al borde superior, esquinas inferiores redondeadas, anillo de estado verde con rayo, puntos de página, tipografía semibold compacta y tarjetas oscuras. No se modificaron la licencia, el propósito ni la lógica de los módulos.
+El diseño toma como referencia la app Nusa en ejecución: panel negro puro pegado al borde superior con las cuatro esquinas redondeadas, anillo de estado verde con rayo, reloj `1:09PM`, dock inferior de iconos con acento por módulo, puntos de página debajo, tipografía semibold compacta y tarjetas oscuras. No se modificaron la licencia, el propósito ni la lógica de los módulos.
 
 ## 6. Capturas de pantalla (`screenshots/`)
 

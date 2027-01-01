@@ -32,7 +32,7 @@ impl Module for Clock {
         let now = Local::now();
         theme::label(
             ui,
-            now.format("%I:%M %p").to_string().to_uppercase(),
+            now.format("%-I:%M%p").to_string().to_uppercase(),
             theme::semibold(14.0),
             theme::TEXT,
         );
