@@ -22,6 +22,12 @@ focus and a clean, extensible module architecture.
 | ⌨ Terminal        | Non-interactive shell command runner (threaded, non-blocking)      |
 | 📜 Log Viewer      | Tail any log file (1 s refresh)                                     |
 | 📋 Snippets        | Save / copy / delete code & text snippets (persisted)              |
+| 🌀 Fans & RGB      | Fan RPM / PWM (Linux hwmon, read-only), temperatures, RGB via OpenRGB CLI |
+| 🎮 GPU             | Load, VRAM, temp, power, clocks; NVIDIA power limit; AMD on Linux (sysfs)  |
+| 🎵 Media Player    | Playlist with play / pause / next / prev, volume (mp3, wav, flac, ogg)     |
+| 🗂 Files           | Folder browser with Quick Look (text, image thumbnails, metadata)          |
+| ⬇ Downloads       | Multi-job HTTP(S) download manager with progress, cancel, copy URL          |
+| 🔔 System & Alerts | Do Not Disturb, test notification, dark mode, transparency (Win / GNOME)   |
 | ⚙ Settings         | Width, expanded height, click-through, save / reset / quit         |
 
 ## Run

@@ -95,7 +95,7 @@ sudo apt-get install -y --no-install-recommends \
   pkg-config \
   libx11-dev libxkbcommon-dev libxkbcommon-x11-dev \
   libwayland-dev libxrandr-dev libxinerama-dev \
-  libxcursor-dev libxi-dev libvulkan-dev
+  libxcursor-dev libxi-dev libvulkan-dev libasound2-dev
 # X11 también suele requerir libxkbcommon-x11-0 en runtime:
 sudo apt-get install -y libxkbcommon-x11-0
 ```

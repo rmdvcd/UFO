@@ -3,10 +3,12 @@
 compile_error!("UFO supports Windows and Linux only.");
 
 mod app;
+mod cmd;
 mod config;
 mod module;
 mod modules;
 mod state;
+mod util;
 
 use eframe::egui;
 
