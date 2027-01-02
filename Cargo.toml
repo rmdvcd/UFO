@@ -17,5 +17,5 @@ chrono = "0.4"
 rodio = "0.19"
 # Download manager (blocking HTTP with streaming body).
 ureq = "2"
-# Quick Look image previews (decoders only, no GUI glue).
+# Quick Look image previews (decoders only).
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp"] }

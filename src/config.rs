@@ -1,11 +1,16 @@
+use crate::paths::data_dir;
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
 
-fn data_dir() -> PathBuf {
-    directories::ProjectDirs::from("", "", "UFO")
-        .map(|d| d.config_dir().to_path_buf())
-        .unwrap_or_else(|| PathBuf::from("."))
-}
+/// Bounds for the expanded notch width, shared by the window, Settings and layout code.
+pub const MIN_WIDTH: f32 = 360.0;
+pub const MAX_WIDTH: f32 = 900.0;
+/// Compact pill size, flush with the top edge like a notch.
+pub const COLLAPSED_WIDTH: f32 = 176.0;
+pub const MIN_COLLAPSED_HEIGHT: f32 = 34.0;
+
+pub const DEFAULT_WIDTH: f32 = 460.0;
+pub const DEFAULT_COLLAPSED_H: f32 = 34.0;
+pub const DEFAULT_EXPANDED_H: f32 = 440.0;
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct Config {
@@ -20,9 +25,9 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            width: 520.0,
-            collapsed_h: 42.0,
-            expanded_h: 470.0,
+            width: DEFAULT_WIDTH,
+            collapsed_h: DEFAULT_COLLAPSED_H,
+            expanded_h: DEFAULT_EXPANDED_H,
             click_through: false,
             accent: [0.4, 0.7, 1.0, 1.0],
             start_module: "clock".to_string(),
@@ -57,9 +62,9 @@ mod tests {
     #[test]
     fn default_config_values() {
         let c = Config::default();
-        assert_eq!(c.width, 520.0);
-        assert_eq!(c.collapsed_h, 42.0);
-        assert_eq!(c.expanded_h, 470.0);
+        assert_eq!(c.width, DEFAULT_WIDTH);
+        assert_eq!(c.collapsed_h, DEFAULT_COLLAPSED_H);
+        assert_eq!(c.expanded_h, DEFAULT_EXPANDED_H);
         assert!(!c.click_through);
         assert_eq!(c.accent, [0.4, 0.7, 1.0, 1.0]);
         assert_eq!(c.start_module, "clock");

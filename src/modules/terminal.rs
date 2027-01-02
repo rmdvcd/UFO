@@ -1,5 +1,6 @@
 use crate::module::{Module, ModuleCtx};
-use eframe::egui::{RichText, ScrollArea, TextEdit, Ui};
+use crate::theme;
+use eframe::egui::{self, Frame, Margin, RichText, Rounding, ScrollArea, TextEdit, Ui};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::{channel, Receiver};
 use std::thread;
@@ -79,17 +80,39 @@ impl Module for Terminal {
         }
     }
     fn render_collapsed(&mut self, ui: &mut Ui, _ctx: &mut ModuleCtx) {
-        ui.label("shell");
+        theme::label(ui, "Shell", theme::semibold(14.0), theme::TEXT);
     }
     fn render_expanded(&mut self, ui: &mut Ui, _ctx: &mut ModuleCtx) {
+        let width = ui.available_width();
+        let input_width = (width - 140.0).max(140.0);
+
         ui.horizontal(|ui| {
-            ui.label("$");
-            ui.add(
-                TextEdit::singleline(&mut self.cmd)
-                    .hint_text("command (non-interactive)")
-                    .desired_width(260.0),
-            );
-            if ui.button("Run").clicked() && !self.running {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            Frame::none()
+                .fill(theme::SURFACE)
+                .rounding(Rounding::same(theme::RADIUS_CONTROL))
+                .inner_margin(Margin::symmetric(10.0, 7.0))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 6.0;
+                        theme::label(ui, "$", theme::mono(12.5), theme::GREEN);
+                        ui.add(
+                            TextEdit::singleline(&mut self.cmd)
+                                .frame(false)
+                                .hint_text(
+                                    RichText::new("command (non-interactive)")
+                                        .font(theme::regular(12.5))
+                                        .color(theme::TEXT_3),
+                                )
+                                .font(theme::regular(13.0))
+                                .text_color(theme::TEXT)
+                                .margin(Margin::ZERO)
+                                .desired_width((input_width - 50.0).max(40.0)),
+                        );
+                    });
+                });
+
+            if theme::button(ui, "Run", theme::ButtonKind::Primary).clicked() && !self.running {
                 let cmd = self.cmd.clone();
                 let (tx, rx) = channel();
                 self.rx = Some(rx);
@@ -99,18 +122,53 @@ impl Module for Terminal {
                     let _ = tx.send(out);
                 });
             }
-            if ui.button("Clear").clicked() {
+            if theme::button(ui, "Clear", theme::ButtonKind::Ghost).clicked() {
                 self.output.clear();
             }
         });
-        ui.separator();
-        ScrollArea::vertical().stick_to_bottom(true).show(ui, |ui| {
-            ui.monospace(RichText::new(&self.output).small());
-        });
-        ui.label(
-            RichText::new("Interactive PTY (portable-pty) planned.")
-                .weak()
-                .small(),
+
+        ui.add_space(8.0);
+        let output_height = (ui.available_height() - 22.0).max(60.0);
+        Frame::none()
+            .fill(theme::SURFACE)
+            .rounding(Rounding::same(theme::RADIUS_CARD))
+            .inner_margin(Margin::same(12.0))
+            .show(ui, |ui| {
+                ui.set_width((width - 24.0).max(20.0));
+                ui.set_height((output_height - 24.0).max(20.0));
+                ScrollArea::vertical()
+                    .stick_to_bottom(true)
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        if self.output.trim().is_empty() {
+                            theme::label(
+                                ui,
+                                "Output will appear here.",
+                                theme::mono(12.0),
+                                theme::TEXT_3,
+                            );
+                        } else {
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(self.output.trim_end())
+                                        .font(theme::mono(12.0))
+                                        .color(theme::TEXT_2),
+                                )
+                                .selectable(false),
+                            );
+                        }
+                    });
+            });
+        ui.add_space(4.0);
+        theme::label(
+            ui,
+            if self.running {
+                "Running command…"
+            } else {
+                "Non-interactive shell · one command at a time"
+            },
+            theme::regular(10.5),
+            theme::TEXT_3,
         );
     }
 }
