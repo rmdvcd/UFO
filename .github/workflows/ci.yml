@@ -74,8 +74,6 @@ jobs:
           grep -E '^[^ ]+:[0-9]+:[0-9]+: error' build.plain | head -40 \
             | sed -E 's/^([^:]+):([0-9]+):[0-9]+: (.*)$/::error file=\1,line=\2::\3/' || true
           grep -E '^error' build.plain | head -10 | sed 's/^/::error::/' || true
-          echo "build.log lines: $(wc -l < build.log)"
-          tail -n 40 build.plain | sed 's/^/::error::LOG /' || true
 
       - name: Test
         run: cargo test --verbose
