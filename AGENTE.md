@@ -75,7 +75,7 @@ sudo apt-get install -y --no-install-recommends \
   pkg-config \
   libx11-dev libxkbcommon-dev libxkbcommon-x11-dev \
   libwayland-dev libxrandr-dev libxinerama-dev \
-  libxcursor-dev libxi-dev libvulkan-dev
+  libxcursor-dev libxi-dev libvulkan-dev libasound2-dev
 # X11 también suele requerir libxkbcommon-x11-0 en runtime:
 sudo apt-get install -y libxkbcommon-x11-0
 ```
@@ -256,3 +256,28 @@ Herramientas para capturar:
 - Si implementas la segunda ventana de hit-test para click-through (§4.4), descríbelo en §5.5 y añade un test si es posible.
 - Al terminar, haz commit de `AGENTE.md`, los cambios de código y `screenshots/`. Si quieres, abre un PR de `arena/2b9a91eb-ufo` hacia `main`.
 - El CI existente (`.github/workflows/ci.yml`) también verifica el build al hacer push de la rama a GitHub.
+
+---
+
+## 8. Funciones añadidas: reproductor, descargas, archivos, GPU, ventiladores/RGB, sistema
+
+Estos módulos se compilaron en CI (Windows + Linux) pero **no se han probado en
+hardware real**. Verifica cada uno y documenta resultados en §5.
+
+| Módulo | Qué hace | Requisitos | Cómo verificar |
+|---|---|---|---|
+| 🎵 Media Player | Cola de reproducción (mp3, wav, flac, ogg), play/pausa/anterior/siguiente, volumen | Salida de audio (ALSA en Linux, por defecto en Windows) | Añade un mp3 desde 🗂 Files (➕ Playlist), pulsa ▶. Sin dispositivo de audio muestra un aviso. |
+| 🗂 Files & Quick Look | Explorador, Quick Look de texto/imágenes/metadatos | Ninguno | ↑ ↓ mueven, Enter abre carpetas, Espacio alterna Quick Look, Retroceso sube. |
+| ⬇ Download Manager | Descargas HTTP(S) concurrentes a la carpeta de Descargas con progreso y cancelación | Red | Pega una URL de un archivo pequeño y comprueba el progreso y el archivo en disco. |
+| 🎮 GPU | Carga, VRAM, temperatura, potencia, relojes; límite de potencia (NVIDIA) | NVIDIA: `nvidia-smi` en PATH. AMD: driver `amdgpu` (Linux) | Sin GPU muestra "No GPU detected". Cambiar el límite de potencia suele requerir root/administrador. |
+| 🌀 Fans & RGB | RPM y PWM de ventiladores (hwmon, Linux, solo lectura), temperaturas, color RGB estático | Linux: sensores hwmon. RGB: CLI `openrgb` en PATH | Si OpenRGB no está, el panel lo indica. "List devices" muestra los dispositivos disponibles. |
+| 🔔 System & Alerts | No molestar (banners), notificación de prueba, modo oscuro, transparencia | Windows: `reg` y `powershell`. Linux: GNOME con `gsettings` | Alterna cada opción y comprueba el ajuste en el SO. |
+
+### 8.1 Limitaciones conocidas (no son bugs)
+- **Control de ventiladores**: no implementado. En Linux escribir PWM exige root y soporte por placa; en Windows el control depende de software del fabricante.
+- **RGB**: solo color estático a través de OpenRGB; no hay control genérico por sistema.
+- **Overclock de GPU (offsets de reloj/voltaje, curvas de ventilador)**: requiere NVML o herramientas tipo Afterburner. No se expone aquí.
+- **Notificaciones**: no hay historial de notificaciones; el panel controla No molestar y envía avisos de prueba.
+- **Modo oscuro en Windows**: algunas aplicaciones necesitan reiniciarse para aplicarlo.
+- **Dependencias nuevas**: `rodio`, `ureq`, `image`. El `Cargo.lock` se actualiza en el primer `cargo build` sin `--locked`; confírmalo tras compilar. Con Rust 1.85.1 algunas dependencias transitivas pueden exigir una versión más reciente (usa `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback` o actualiza el toolchain).
+

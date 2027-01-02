@@ -13,6 +13,12 @@ You can switch tools with the bottom icon dock, the `‹ ›` buttons, the page 
 | Terminal | Runs one non-interactive shell command at a time on a background thread |
 | Log Viewer | Tails the last 300 lines of a log file, refreshed once per second |
 | Snippets | Saves, copies and deletes code or text snippets; stored in the app state file |
+| Fans & RGB | Fan RPM and PWM (Linux, read-only), temperatures, static RGB color via OpenRGB CLI |
+| GPU | Load, VRAM, temperature, power, clocks; NVIDIA power limit; AMD on Linux |
+| Media Player | Playlist with play, pause, next, previous and volume (mp3, wav, flac, ogg) |
+| Files | Folder browser with Quick Look for text, image thumbnails and metadata |
+| Downloads | Concurrent HTTP(S) downloads with progress, cancel and copy URL |
+| System & Alerts | Do Not Disturb, test notification, dark mode and transparency (Windows, GNOME) |
 | Settings | Window width and expanded height, click-through, save, reset and quit |
 
 ## Interface
@@ -74,3 +80,7 @@ To add a tool, create `src/modules/my_tool.rs`, implement `Module`, and register
 - Click-through (`config.click_through`) uses `ViewportCommand::MousePassthrough`. With a single window, enabling it also stops hover detection because the window no longer receives pointer events. The next step is a second invisible always-on-top hit-test window that toggles passthrough on the visible window.
 - The terminal runs commands through a non-interactive `sh -c` or `cmd /C` runner. A real PTY via `portable-pty` is planned.
 - Window centering uses `monitor_size` from egui. Some Wayland compositors do not provide it, and the window falls back to the default position.
+
+### Limits of the new panels
+
+Fan and RGB control, and GPU overclocking, depend on vendor drivers or tools. UFO shows fan speeds read-only, sets only a static RGB color through OpenRGB, and sets only the NVIDIA power limit. See AGENTE.md §8.1.

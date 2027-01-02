@@ -289,6 +289,12 @@ impl App {
                     "terminal" => (Icon::Terminal, theme::INDIGO),
                     "logview" => (Icon::Logs, theme::ORANGE),
                     "snippets" => (Icon::Note, theme::YELLOW),
+                    "gpu" => (Icon::Activity, theme::RED),
+                    "hardware" => (Icon::Activity, theme::GREEN),
+                    "player" => (Icon::Note, theme::ORANGE),
+                    "files" => (Icon::Copy, theme::BLUE),
+                    "downloads" => (Icon::Copy, theme::INDIGO),
+                    "system" => (Icon::Settings, theme::YELLOW),
                     _ => (Icon::Settings, theme::TEXT),
                 };
                 theme::PageTab {

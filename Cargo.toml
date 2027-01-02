@@ -13,3 +13,9 @@ serde_json = "1"
 sysinfo = "0.32"
 directories = "5"
 chrono = "0.4"
+# Media player (mp3 / wav / flac / ogg decoding + audio output).
+rodio = "0.19"
+# Download manager (blocking HTTP with streaming body).
+ureq = "2"
+# Quick Look image previews (decoders only).
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp"] }

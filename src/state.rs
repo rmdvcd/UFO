@@ -12,6 +12,9 @@ pub struct Snippet {
 #[derive(Serialize, Deserialize, Default)]
 pub struct AppState {
     pub snippets: Vec<Snippet>,
+    /// Media player queue (file paths). Filled from the Files module.
+    #[serde(default)]
+    pub playlist: Vec<String>,
 }
 
 impl AppState {
@@ -42,6 +45,14 @@ mod tests {
     fn default_state_is_empty() {
         let s = AppState::default();
         assert!(s.snippets.is_empty());
+        assert!(s.playlist.is_empty());
+    }
+
+    #[test]
+    fn playlist_defaults_when_missing_from_old_files() {
+        let old: AppState =
+            serde_json::from_str(r#"{"snippets":[]}"#).expect("parse legacy state");
+        assert!(old.playlist.is_empty());
     }
 
     #[test]

@@ -32,7 +32,7 @@ jobs:
             pkg-config \
             libx11-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libwayland-dev libxrandr-dev libxinerama-dev \
-            libxcursor-dev libxi-dev libvulkan-dev
+            libxcursor-dev libxi-dev libvulkan-dev libasound2-dev
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -59,7 +59,21 @@ jobs:
         run: cargo clippy --all-targets
 
       - name: Build
-        run: cargo build --verbose
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo build --verbose --color never --message-format=short 2>&1 | tee build.log
+
+      # Turns compiler errors into workflow annotations so failures are visible
+      # in the PR checks without opening the raw log.
+      - name: Annotate build errors
+        if: failure()
+        shell: bash
+        run: |
+          sed -E 's/\x1b\[[0-9;]*m//g' build.log > build.plain
+          grep -E '^[^ ]+:[0-9]+:[0-9]+: error' build.plain | head -40 \
+            | sed -E 's/^([^:]+):([0-9]+):[0-9]+: (.*)$/::error file=\1,line=\2::\3/' || true
+          grep -E '^error' build.plain | head -10 | sed 's/^/::error::/' || true
 
       - name: Test
         run: cargo test --verbose
