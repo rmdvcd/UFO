@@ -102,7 +102,9 @@ fn read_temps() -> Vec<(String, f32)> {
     components
         .list()
         .iter()
-        .filter_map(|c| c.temperature().map(|t| (c.label().to_string(), t)))
+        // sysinfo 0.32 reports NaN when a sensor has no reading.
+        .filter(|c| !c.temperature().is_nan())
+        .map(|c| (c.label().to_string(), c.temperature()))
         .collect()
 }
 
