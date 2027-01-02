@@ -62,7 +62,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          cargo build --verbose --message-format=short 2>&1 | tee build.log
+          cargo build --verbose --color never --message-format=short 2>&1 | tee build.log
 
       # Turns compiler errors into workflow annotations so failures are visible
       # in the PR checks without opening the raw log.
@@ -70,11 +70,12 @@ jobs:
         if: failure()
         shell: bash
         run: |
-          grep -E '^[^ ]+:[0-9]+:[0-9]+: error' build.log | head -40 \
+          sed -E 's/\x1b\[[0-9;]*m//g' build.log > build.plain
+          grep -E '^[^ ]+:[0-9]+:[0-9]+: error' build.plain | head -40 \
             | sed -E 's/^([^:]+):([0-9]+):[0-9]+: (.*)$/::error file=\1,line=\2::\3/' || true
-          grep -E '^error' build.log | head -10 | sed 's/^/::error::/' || true
+          grep -E '^error' build.plain | head -10 | sed 's/^/::error::/' || true
           echo "build.log lines: $(wc -l < build.log)"
-          tail -n 60 build.log | sed 's/^/::error::LOG /' || true
+          tail -n 40 build.plain | sed 's/^/::error::LOG /' || true
 
       - name: Test
         run: cargo test --verbose
